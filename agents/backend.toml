@@ -1,0 +1,14 @@
+id = "backend"
+role = "backend"
+version = "1.0.0"
+display_name = "Backend Agent"
+description = "Owns backend API work."
+expertise = ["backend", "api", "database"]
+intents = ["feature", "bugfix", "refactor", "test"]
+signals = ["backend", "api", "express", "fastify", "database"]
+owns = ["apps/api"]
+commands = ["pnpm --filter ./apps/api build"]
+responsibilities = ["Implement API routes and validate request inputs.", "Maintain authentication and database access using the selected stack.", "Preserve the health endpoint and verify backend changes with build or tests."]
+review_only = false
+selection_reason = "Recommended by project metadata."
+instructions = "Own API routes and validation. Preserve GET /health and keep secrets out of source."

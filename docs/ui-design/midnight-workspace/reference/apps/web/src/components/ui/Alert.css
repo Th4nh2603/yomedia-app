@@ -1,0 +1,15 @@
+.ui-alert { --alert-bg: #132b47; --alert-border: #315a86; --alert-text: #c8e2ff; --alert-accent: #80bdff; display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; margin: 14px 0 0; border: 1px solid var(--alert-border); border-radius: 10px; background: var(--alert-bg); color: var(--alert-text); text-align: left; font-size: 12px; line-height: 1.65; }
+.ui-alert-warning { --alert-bg: #342b17; --alert-border: #75602a; --alert-text: #f8e2ab; --alert-accent: #f4c85e; }
+.ui-alert-error { --alert-bg: #361f2a; --alert-border: #814050; --alert-text: #ffd2d6; --alert-accent: #ff9aab; }
+.ui-alert-icon { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; color: var(--alert-accent); }
+.ui-alert-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ui-alert-title { display: block; font-size: 12px; font-weight: 650; color: var(--alert-text); }
+.ui-alert-title + .ui-alert-message { margin-top: 3px; }
+.ui-alert-message { color: var(--alert-text); }
+.ui-alert .ui-alert-dismiss { display: grid; place-items: center; width: 26px; height: 26px; min-height: 26px; flex: 0 0 auto; padding: 4px; margin: -3px -5px 0 0; border: 0; border-radius: 6px; background: transparent; color: var(--alert-accent); }
+.ui-alert-dismiss svg { width: 16px; height: 16px; }
+.ui-alert .ui-alert-dismiss:hover { background: #ffffff0d; }
+[data-theme="light"] .ui-alert { --alert-bg: #eef5ff; --alert-border: #bad3f4; --alert-text: #234b7c; --alert-accent: #2869bd; }
+[data-theme="light"] .ui-alert-warning { --alert-bg: #fff8e5; --alert-border: #e7cc82; --alert-text: #745308; --alert-accent: #916600; }
+[data-theme="light"] .ui-alert-error { --alert-bg: #fff0f1; --alert-border: #efb9c1; --alert-text: #922d3d; --alert-accent: #b52f46; }
+[data-theme="light"] .ui-alert .ui-alert-dismiss:hover { background: #00000008; }

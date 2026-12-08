@@ -1,0 +1,127 @@
+﻿{
+    "id":  "midnight-workspace",
+    "name":  "Midnight Workspace",
+    "version":  "1.1.0",
+    "description":  "Dark SaaS workspace with navy surfaces, purple/blue gradient metrics, and a split sign-in page.",
+    "status":  "applied-template",
+    "capturedAt":  "2026-10-13",
+    "source":  "demo01",
+    "implementation":  {
+                           "library":  "react",
+                           "language":  "typescript",
+                           "styling":  "css",
+                           "authentication":  "clerk"
+                       },
+    "screens":  [
+                    "sign-in",
+                    "workspace-dashboard",
+                    "settings",
+                    "reports"
+                ],
+    "tags":  [
+                 "dark",
+                 "saas",
+                 "dashboard",
+                 "navy",
+                 "gradient",
+                 "sidebar"
+             ],
+    "files":  [
+                  {
+                      "path":  "apps/web/package.json",
+                      "sha256":  "000464713a17cadfedf7a2275422254f657c5fc8edcf5b7076e0169c04182070"
+                  },
+                  {
+                      "path":  "apps/web/src/App.tsx",
+                      "sha256":  "ec75acd3a0da701cdbc90d7c68f938ce36ddea1a695b81a3795d12eb24ec873c"
+                  },
+                  {
+                      "path":  "apps/web/src/components/LoginAnimation.css",
+                      "sha256":  "f78e73c6e0a0e6e97c13761baf1a6a1af7c3ceac566ba89a7452a2eea1d4cf7c"
+                  },
+                  {
+                      "path":  "apps/web/src/components/LoginAnimation.tsx",
+                      "sha256":  "a17d21e02ad3b38e328f7d5489db4f1527ec4853e4751b3408914e086996c4c7"
+                  },
+                  {
+                      "path":  "apps/web/src/components/ui/Alert.css",
+                      "sha256":  "e71bd74be6d49bc30875661737058b64cd26ac146ba1d7a2e456c80e4ba9d816"
+                  },
+                  {
+                      "path":  "apps/web/src/components/ui/Alert.tsx",
+                      "sha256":  "f17098fa872d7d200067ccb6aac2d97cd9e9adcb0077db0b8451d56f5f9ea844"
+                  },
+                  {
+                      "path":  "apps/web/src/components/ui/Button.tsx",
+                      "sha256":  "8941fd83171e0fb176278ff82e85fc2e13ad01de19f1917c775a0e8d3e0a35fb"
+                  },
+                  {
+                      "path":  "apps/web/src/components/ui/Card.tsx",
+                      "sha256":  "180a003b324ab4671ac094094916f8a2e5e7304539c5856ef52fba2b12d21892"
+                  },
+                  {
+                      "path":  "apps/web/src/components/ui/README.md",
+                      "sha256":  "ea55bb6df028441fa6c5a002a2f1cb9fe2cf7e8668f9fa6d9bfbd9ca25156bd9"
+                  },
+                  {
+                      "path":  "apps/web/src/components/ui/StatCard.tsx",
+                      "sha256":  "1549c42850a6d61f744179bb1bb671dd81a7654934882f7c212ff95f60999709"
+                  },
+                  {
+                      "path":  "apps/web/src/components/ui/Table.tsx",
+                      "sha256":  "a862ee67342adf93eb0bbe80a80f2956a56695990a15fb1ad40a97ed3ed3281f"
+                  },
+                  {
+                      "path":  "apps/web/src/components/ui/ui.css",
+                      "sha256":  "e354524921d8b0f130d779e44ca01492742e435c7dcf4d3168b3bc9c2babf64e"
+                  },
+                  {
+                      "path":  "apps/web/src/index.css",
+                      "sha256":  "616cd59bd7f4a9a0b07f9b1e73234a741b533f4f8f5c9e2fef10c1660a2939da"
+                  },
+                  {
+                      "path":  "apps/web/src/main.tsx",
+                      "sha256":  "1e55541af249a3bf6612d4f633e46fc8cf566cd400730e980b6fd55b1e5fbb5e"
+                  },
+                  {
+                      "path":  "apps/web/src/preferences.ts",
+                      "sha256":  "ff48575d2ee2a88d6ba9c159a7aa4ba7637e38ce0b9ef0c134c574e836aaa274"
+                  },
+                  {
+                      "path":  "apps/web/src/Reports.css",
+                      "sha256":  "9eeabeb33fab30164b0698aaba164d577acaba2c1f224c8fe887df647e71c9c3"
+                  },
+                  {
+                      "path":  "apps/web/src/Reports.tsx",
+                      "sha256":  "5c3339ed26b15de9faf50e25339bf0ee05c88ce7c4a46b361b0e5a9425d70db9"
+                  },
+                  {
+                      "path":  "apps/web/src/Settings.css",
+                      "sha256":  "6da9805dc84f0a1c535a2d11c4c2d0ad11f696fe1629b689e21581ec7e076307"
+                  },
+                  {
+                      "path":  "apps/web/src/Settings.tsx",
+                      "sha256":  "592170268609a36e1d22470567b3becb305454e4c780fbcf0ae3324b0d863061"
+                  },
+                  {
+                      "path":  "apps/web/src/theme.css",
+                      "sha256":  "b188b989f9f449791a19e3e1468b9b49895402684e69dce23a8170a196db38e3"
+                  },
+                  {
+                      "path":  "apps/web/src/ThemeProvider.tsx",
+                      "sha256":  "dbc06bf18411b7d67d0986826d26b1a3712524a997d3227351d2cf97d2bab7df"
+                  },
+                  {
+                      "path":  "apps/web/src/Workspace.css",
+                      "sha256":  "7302c078113fc07a1475e48a33aa53ff4b90f064de6f9afb7e731eb0813ce5e1"
+                  },
+                  {
+                      "path":  "apps/web/src/Workspace.tsx",
+                      "sha256":  "67fd1a0e075e49969fcd38381d49bd98cced0555aa559356aac38086c425e68b"
+                  },
+                  {
+                      "path":  "design.md",
+                      "sha256":  "9e4d5806c5227feb9e858c0886ecd6c42cb0b6688e4ddcb099851d1df0eb7125"
+                  }
+              ]
+}

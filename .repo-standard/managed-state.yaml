@@ -1,0 +1,509 @@
+schemaVersion: 2
+pluginVersion: 0.2.2
+files:
+  - path: repo.config.yaml
+    owner: core
+    hash: 1c199332d546983384f03406ceccf4ff7fe427a606233bdc94da6ca1ae5554d3
+  - path: .gitignore
+    owner: capability:auth-clerk
+    hash: 1c8e8c7433c0382a604afca3ff80a3fb3a735e76e48fcd02abcfb5517e8a6f8b
+    version: 1.0.0
+  - path: ARCHITECTURE.md
+    owner: project-type:monorepo
+    hash: b69d2f8951fe5b23fe3cc3541a22c38985001184ac1a63fff5f9b1188be1d06a
+    version: 1.0.0
+  - path: README.md
+    owner: project-type:monorepo
+    hash: 648e01d01b6bf58448ac2b12cb83728dafde6e878145face884db4162e438136
+    version: 1.0.0
+  - path: apps/api/.gitignore
+    owner: project-type:monorepo
+    hash: 69aa73cf5bc3377a7d97f2e8d2bb773195815efe225af7f1be6f5b9306bbe14f
+    version: 1.0.0
+  - path: apps/api/prisma/schema.prisma
+    owner: capability:auth-clerk
+    hash: 46a1c3a370dfee73120238887d130c3215e65ed1774531c30dd0356ee66f9ecf
+    version: 1.0.0
+  - path: apps/api/tsconfig.json
+    owner: capability:auth-clerk
+    hash: 17427725a45c104c95c9c0dc5dc7255db41e678cc1aa7f7f459d6c0aaa092108
+    version: 1.0.0
+  - path: apps/web/.gitignore
+    owner: project-type:monorepo
+    hash: fe718e7babb14f3cbad2d97f08889b9ce5215ed3fe0e43b2b8cfbfb3b9b844e8
+    version: 1.0.0
+  - path: apps/web/.oxlintrc.json
+    owner: project-type:monorepo
+    hash: b4d344818a1e1bf43997e4744a9153c8eef770c98b58229cd86363dabb85ded4
+    version: 1.0.0
+  - path: apps/web/README.md
+    owner: project-type:monorepo
+    hash: fa8aac78b8be1993010b57f41000a243ecba006f6731513fe4ec91e788bf2517
+    version: 1.0.0
+  - path: apps/web/index.html
+    owner: project-type:monorepo
+    hash: 35a1f7492e6123c7528484243faf21e3b64c378d06ac35edf6e083558a308af0
+    version: 1.0.0
+  - path: apps/web/package.json
+    owner: capability:auth-clerk
+    hash: ba62cea901ab970cf4e24e2f29df88c9f6a07296dd8ec12bd6e94ab5f99cbbc3
+    version: 1.0.0
+  - path: apps/web/public/favicon.svg
+    owner: project-type:monorepo
+    hash: 61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66
+    version: 1.0.0
+  - path: apps/web/public/icons.svg
+    owner: project-type:monorepo
+    hash: b45fa506195cfcdef406ba9f0c77b36ddc1a7c224040926ec70abc2fdea7b93a
+    version: 1.0.0
+  - path: apps/web/src/App.css
+    owner: project-type:monorepo
+    hash: 6e25a776d3e8102da5bacb3cb99f4a5fc662a2e01e6143140671a556d28c3d5c
+    version: 1.0.0
+  - path: apps/web/src/App.tsx
+    owner: ui-design:midnight-workspace
+    hash: 43fca760fb18fc8553c97fa395c09729af7b9441bd6cc3fbd07ab44c8b872ad7
+    version: 1.1.0
+  - path: apps/web/src/assets/hero.png
+    owner: project-type:monorepo
+    hash: 881ffbcaafc212e49addad08846a5b82761355fa20624253af3477ba33262c5c
+    version: 1.0.0
+  - path: apps/web/src/assets/react.svg
+    owner: project-type:monorepo
+    hash: 35ef61ed53b323ae94a16a8ec659b3d0af3880698791133f23b084085ab1c2e5
+    version: 1.0.0
+  - path: apps/web/src/assets/vite.svg
+    owner: project-type:monorepo
+    hash: 5be21acd42eb7b896e517f4e0f0f11eb5c5d9e54fbbcebe9453f033008fcca6f
+    version: 1.0.0
+  - path: apps/web/src/index.css
+    owner: ui-design:midnight-workspace
+    hash: 616cd59bd7f4a9a0b07f9b1e73234a741b533f4f8f5c9e2fef10c1660a2939da
+    version: 1.1.0
+  - path: apps/web/src/main.tsx
+    owner: ui-design:midnight-workspace
+    hash: ff8cf22fab9bf87af4b3cdb7e65d10d84fe2788eed948d18608969bb39e874cf
+    version: 1.1.0
+  - path: apps/web/tsconfig.app.json
+    owner: project-type:monorepo
+    hash: 8e5d12ba330e7d86409edec74b95451e0db22ee09b9426c94b5bf817571eddb0
+    version: 1.0.0
+  - path: apps/web/tsconfig.json
+    owner: project-type:monorepo
+    hash: 770b4140bbb581e2dfd9ea9946ffc9c75a1d86ba7d2db5f77c83e37cbdf9d808
+    version: 1.0.0
+  - path: apps/web/tsconfig.node.json
+    owner: project-type:monorepo
+    hash: d366cc0827139db39c61815f22491bbfda56c654354a42ad7795143d314e45e8
+    version: 1.0.0
+  - path: apps/web/vite.config.ts
+    owner: capability:auth-clerk
+    hash: 8b04add089ca5d71fe3211e2fc6ed494dcd6fff05174826574783c6fd402f36d
+    version: 1.0.0
+  - path: infra/compose.yaml
+    owner: project-type:monorepo
+    hash: 15156db64a18f6a8325156b5a968e3a355be71a043421f2e3f1ca1cc3e260147
+    version: 1.0.0
+  - path: package.json
+    owner: project-type:monorepo
+    hash: 06981a15056bd94756260b31660174017f4a5d85d4c8894ac190303911fe055b
+    version: 1.0.0
+  - path: packages/shared/package.json
+    owner: capability:auth-clerk
+    hash: 80cc9eac3588d2bab1142e4c547b79a2141b088b5b62fc7ca35854c8b2eb978a
+    version: 1.0.0
+  - path: packages/shared/src/index.ts
+    owner: capability:auth-clerk
+    hash: e346a5a3928cf49b3673d8553f6f0682b68a6cc51eacdad0c3646f9c7e90725f
+    version: 1.0.0
+  - path: packages/shared/tsconfig.json
+    owner: project-type:monorepo
+    hash: 11b5cf9e59060643f374214828a7f9a6c7b27fb6f6b24636a58c02dd5acd169f
+    version: 1.0.0
+  - path: pnpm-workspace.yaml
+    owner: project-type:monorepo
+    hash: 253208fa7c1b64372c219b9e19cef15ed70ca93b66a4d5c4c4d2297a5aff8880
+    version: 1.0.0
+  - path: scripts/check-architecture.mjs
+    owner: project-type:monorepo
+    hash: 6a2bbdbba6c5303de623b77bbc3cda323232ac2d7ff77e1e2d36c638dbe48d91
+    version: 1.0.0
+  - path: tsconfig.json
+    owner: project-type:monorepo
+    hash: dba3c8a711e7f29c12311f778b0ad440a658407543d0967e777f89ff24365b77
+    version: 1.0.0
+  - path: AGENTS.md
+    owner: adapter:codex
+    hash: ec9e2623e6d0d4df979d02f41e93f4161207f5de50e25ef76eb6de367203928c
+    version: 1.0.0
+  - path: agents/frontend.toml
+    owner: agent:frontend
+    hash: 515d769fd809908cdd7518ae939ea08c8d2e13aa0dffaaa50f7580d0c405c0d5
+    version: 1.0.0
+  - path: agents/backend.toml
+    owner: agent:backend
+    hash: fc511f61c11b699b7592a5eabe459c682ec84ca3d00667d9edf1fdfc9274c792
+    version: 1.0.0
+  - path: agents/shared.toml
+    owner: agent:shared
+    hash: 4ec01ca9cdb0a31c3475025e833f530ddce044bfde33329275381cb38bdd3023
+    version: 1.0.0
+  - path: agents/reviewer.toml
+    owner: agent:reviewer
+    hash: f3db23252cf24dd768c51a7a8acbcc1d0132bf84b6291467ad50037f260b5bc1
+    version: 1.0.0
+  - path: apps/api/.env.example
+    owner: capability:auth-clerk
+    hash: c9afecc60aeb499697f72492f19bf9d36db3b477cbb770f3e97ca980ff5ae555
+    version: 1.0.0
+  - path: apps/api/package.json
+    owner: capability:auth-clerk
+    hash: 6229cfed021181eeec25864c691092da9110a0fb88c97223ae3c180adb2f3c25
+    version: 1.0.0
+  - path: apps/api/prisma/migrations/20261120000000_initial/migration.sql
+    owner: capability:auth-clerk
+    hash: 0057594e875e4a7206067ab52191414439d2a6eb51e5fde533b9f84f99ed38ac
+    version: 1.0.0
+  - path: apps/api/prisma/migrations/migration_lock.toml
+    owner: capability:auth-clerk
+    hash: 1db17a8d051aa136110736752c5e1f8b7ed92b6ea8e803112fbbe2497047c210
+    version: 1.0.0
+  - path: apps/api/src/app.ts
+    owner: capability:auth-clerk
+    hash: cd539af73a958790cd0ae28f5bddfc3857f89f9c5baf3e9b0ef2cf084055ba5e
+    version: 1.0.0
+  - path: apps/api/src/composition.ts
+    owner: capability:auth-clerk
+    hash: 823928d761105aa17a38039fff8aa7151075ed53c34244eadfbaa10a24c967a2
+    version: 1.0.0
+  - path: apps/api/src/config/env.ts
+    owner: capability:auth-clerk
+    hash: 05d6afa09358c7af3df57d515913a00d3cfbb1a543c0c64ebc9ab093d31e9839
+    version: 1.0.0
+  - path: apps/api/src/config/server-addresses.ts
+    owner: capability:auth-clerk
+    hash: 84fc6fd4db9ab69e594d381da8025c15c9c3f2f6fe8849a3d4b3d953982c43ac
+    version: 1.0.0
+  - path: apps/api/src/db/index.ts
+    owner: capability:auth-clerk
+    hash: 9985f3c681fc89dfeb9b1db8795b073aad34506f1b3e4c8193255567f40af3ef
+    version: 1.0.0
+  - path: apps/api/src/modules/auth/http/routes.ts
+    owner: capability:auth-clerk
+    hash: 4577fb90f3b91159a73e0f3034492e0744718a7bfd5022b6b8d87464d5e543fe
+    version: 1.0.0
+  - path: apps/api/src/modules/auth/index.ts
+    owner: capability:auth-clerk
+    hash: cb003063182bdf6b6dc07070d308b018eedeff2e22ac82b59c845b7706dfd039
+    version: 1.0.0
+  - path: apps/api/src/modules/health/application/service.ts
+    owner: capability:auth-clerk
+    hash: f42141103a4cfce582d0231f38947f7cbc411e7a130937f5a8452061abbce29e
+    version: 1.0.0
+  - path: apps/api/src/modules/health/http/routes.ts
+    owner: capability:auth-clerk
+    hash: 7aa765f96bf0d67e2f7100b2bd52d6b86cb5b03bd78fe9f53da14c0b9590f33e
+    version: 1.0.0
+  - path: apps/api/src/modules/health/index.ts
+    owner: capability:auth-clerk
+    hash: 4d6e79001ade59dda00eff1a04f075034825938c5962505ee2ff2875ffe77940
+    version: 1.0.0
+  - path: apps/api/src/modules/uploads/application/service.ts
+    owner: capability:auth-clerk
+    hash: 6915a67daa6e10956077d0de5f4ac5c87d94b4a4347640907953d9de4462f634
+    version: 1.0.0
+  - path: apps/api/src/modules/uploads/http/routes.ts
+    owner: capability:auth-clerk
+    hash: b7390c485c6bfcf3b385fc58cdbd2d9aa917c088739cc1a59b8c03d7ecc4a4d4
+    version: 1.0.0
+  - path: apps/api/src/modules/uploads/infrastructure/lock.ts
+    owner: capability:auth-clerk
+    hash: 7912aa52e05891c00982d56c83fd0ac86d9e7c3bc7ab38e3b5f99801bb2cdd02
+    version: 1.0.0
+  - path: apps/api/src/modules/uploads/infrastructure/reconcile.ts
+    owner: capability:auth-clerk
+    hash: ade73113ba072c462b50cf7930c5ac330dfe769be4d5b609deb4d2fd0756fed6
+    version: 1.0.0
+  - path: apps/api/src/modules/uploads/infrastructure/repository.ts
+    owner: capability:auth-clerk
+    hash: 0a2b23da0b703250fd88e4792b7959c13c6cdbbc3a735e206c572eb850b097e4
+    version: 1.0.0
+  - path: apps/api/src/modules/uploads/infrastructure/scanner.ts
+    owner: capability:auth-clerk
+    hash: db5bf78fb68ca12d8bdab0d10b7dc40fad6f5c3b95f503c95a9ad724d2a5d154
+    version: 1.0.0
+  - path: apps/api/src/modules/uploads/infrastructure/storage.ts
+    owner: capability:auth-clerk
+    hash: f7e9e906cea16d559d67b8d79709feace3d23d51663a95d345f9da7d41b334a7
+    version: 1.0.0
+  - path: apps/api/src/server.ts
+    owner: capability:auth-clerk
+    hash: 0b641f02be43278d0789327fd6c41313875d0342cd8924f8d5af2c9d23caefe6
+    version: 1.0.0
+  - path: apps/api/src/upload-access.ts
+    owner: capability:auth-clerk
+    hash: ac655f65b3769976a29f692f181545e126cf9f433989b329dd1129ab4ef16b7d
+    version: 1.0.0
+  - path: apps/api/src/upload-reconcile.ts
+    owner: capability:auth-clerk
+    hash: a47b43a4d3e964bd0e3b1db3a72fb0964dc8150628e046e902b97fd2e1d6410a
+    version: 1.0.0
+  - path: apps/web/.env.example
+    owner: capability:auth-clerk
+    hash: dda54f218a8021da57ef67968e0162d987e1fd1c3a5a97c051fd254bcc9fe1c8
+    version: 1.0.0
+  - path: apps/web/src/features/auth/api/auth.ts
+    owner: capability:auth-clerk
+    hash: b232f5d1b4c03959710121c4866a38c20a76158bcb80d97f6ed960464bdfa1f6
+    version: 1.0.0
+  - path: apps/web/src/features/auth/index.ts
+    owner: capability:auth-clerk
+    hash: f04df239833689539a2bdad85b4537dbb0d71f1d9cf3f3dca059b9b31902e80b
+    version: 1.0.0
+  - path: apps/web/src/features/auth/model/useAuthModel.ts
+    owner: capability:auth-clerk
+    hash: d776919a76afba950aeddd63213d90d61164c33087b13baa62fd57310a01a347
+    version: 1.0.0
+  - path: apps/web/src/features/auth/ui/AuthView.tsx
+    owner: capability:auth-clerk
+    hash: 72f924732e253cf0d5ed202da4c7a219b498777313a9cb305371fa50f5926805
+    version: 1.0.0
+  - path: apps/web/src/features/uploads/index.tsx
+    owner: capability:auth-clerk
+    hash: ffdb25d3fa67474c627e9b0344e95b7685fe7363d0cf5570e29a7383386d6cbe
+    version: 1.0.0
+  - path: apps/web/src/routes/AppRoutes.tsx
+    owner: capability:auth-clerk
+    hash: d37f718a2371206c4d91f734d397278158038272d89e63d435845fb1849c8c12
+    version: 1.0.0
+  - path: apps/web/src/routes/paths.ts
+    owner: capability:auth-clerk
+    hash: 60dd439041ef2f4fac08a7b2e7a0aeb825b49400178ba04cbf94a23f13922175
+    version: 1.0.0
+  - path: apps/web/src/shared/api/http.ts
+    owner: capability:auth-clerk
+    hash: b3bcf4a79fa158e3024df4003ebfd419621a98fc5f8e9bbac2018103467ea65c
+    version: 1.0.0
+  - path: infra/compose.storage.yaml
+    owner: capability:auth-clerk
+    hash: 6d88880a37166500cc64178ede7b048c024d34576d4a2ea09bed1e17f9f283f4
+    version: 1.0.0
+  - path: packages/shared/src/contracts/uploads.ts
+    owner: capability:auth-clerk
+    hash: 1f191fb3e6cb9b96035d28c62f08a0ec61d4833cd560eae5d7f210fa3088ca4e
+    version: 1.0.0
+  - path: packages/shared/tests/uploads.test.ts
+    owner: capability:auth-clerk
+    hash: 6d49aa915f5054ffa481e7cb20b9e8c5c1aa603d2c4a52d1f000da620026d7ae
+    version: 1.0.0
+  - path: pnpm-lock.yaml
+    owner: capability:auth-clerk
+    hash: c8275da5a14bfcd29960896bc21820dfa419cd530fe62d44192d619cc65d401b
+    version: 1.0.0
+  - path: scripts/setup-local-storage.mjs
+    owner: capability:auth-clerk
+    hash: 45815dc8717151097b63f338473cf9f303a0187b309a3e83b884076ab1acbb49
+    version: 1.0.0
+  - path: scripts/smoke.mjs
+    owner: capability:auth-clerk
+    hash: c0f80fd103aa334e5aebd0463b0a1b7ff3962083201c74ea029171ddddfaff8e
+    version: 1.0.0
+  - path: docs/ui-design/midnight-workspace/README.md
+    owner: ui-design:midnight-workspace
+    hash: ff550419787b4f5196e91d62b7a1a6fa43dbc4a9917c436d50f46d14e471dffb
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/package.json
+    owner: ui-design:midnight-workspace
+    hash: 000464713a17cadfedf7a2275422254f657c5fc8edcf5b7076e0169c04182070
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/App.tsx
+    owner: ui-design:midnight-workspace
+    hash: ec75acd3a0da701cdbc90d7c68f938ce36ddea1a695b81a3795d12eb24ec873c
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/components/LoginAnimation.css
+    owner: ui-design:midnight-workspace
+    hash: f78e73c6e0a0e6e97c13761baf1a6a1af7c3ceac566ba89a7452a2eea1d4cf7c
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/components/LoginAnimation.tsx
+    owner: ui-design:midnight-workspace
+    hash: a17d21e02ad3b38e328f7d5489db4f1527ec4853e4751b3408914e086996c4c7
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/components/ui/Alert.css
+    owner: ui-design:midnight-workspace
+    hash: e71bd74be6d49bc30875661737058b64cd26ac146ba1d7a2e456c80e4ba9d816
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/components/ui/Alert.tsx
+    owner: ui-design:midnight-workspace
+    hash: f17098fa872d7d200067ccb6aac2d97cd9e9adcb0077db0b8451d56f5f9ea844
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/components/ui/Button.tsx
+    owner: ui-design:midnight-workspace
+    hash: 8941fd83171e0fb176278ff82e85fc2e13ad01de19f1917c775a0e8d3e0a35fb
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/components/ui/Card.tsx
+    owner: ui-design:midnight-workspace
+    hash: 180a003b324ab4671ac094094916f8a2e5e7304539c5856ef52fba2b12d21892
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/components/ui/README.md
+    owner: ui-design:midnight-workspace
+    hash: ea55bb6df028441fa6c5a002a2f1cb9fe2cf7e8668f9fa6d9bfbd9ca25156bd9
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/components/ui/StatCard.tsx
+    owner: ui-design:midnight-workspace
+    hash: 1549c42850a6d61f744179bb1bb671dd81a7654934882f7c212ff95f60999709
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/components/ui/Table.tsx
+    owner: ui-design:midnight-workspace
+    hash: a862ee67342adf93eb0bbe80a80f2956a56695990a15fb1ad40a97ed3ed3281f
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/components/ui/ui.css
+    owner: ui-design:midnight-workspace
+    hash: e354524921d8b0f130d779e44ca01492742e435c7dcf4d3168b3bc9c2babf64e
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/index.css
+    owner: ui-design:midnight-workspace
+    hash: 616cd59bd7f4a9a0b07f9b1e73234a741b533f4f8f5c9e2fef10c1660a2939da
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/main.tsx
+    owner: ui-design:midnight-workspace
+    hash: 1e55541af249a3bf6612d4f633e46fc8cf566cd400730e980b6fd55b1e5fbb5e
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/preferences.ts
+    owner: ui-design:midnight-workspace
+    hash: ff48575d2ee2a88d6ba9c159a7aa4ba7637e38ce0b9ef0c134c574e836aaa274
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/Reports.css
+    owner: ui-design:midnight-workspace
+    hash: 9eeabeb33fab30164b0698aaba164d577acaba2c1f224c8fe887df647e71c9c3
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/Reports.tsx
+    owner: ui-design:midnight-workspace
+    hash: 5c3339ed26b15de9faf50e25339bf0ee05c88ce7c4a46b361b0e5a9425d70db9
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/Settings.css
+    owner: ui-design:midnight-workspace
+    hash: 6da9805dc84f0a1c535a2d11c4c2d0ad11f696fe1629b689e21581ec7e076307
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/Settings.tsx
+    owner: ui-design:midnight-workspace
+    hash: 592170268609a36e1d22470567b3becb305454e4c780fbcf0ae3324b0d863061
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/theme.css
+    owner: ui-design:midnight-workspace
+    hash: b188b989f9f449791a19e3e1468b9b49895402684e69dce23a8170a196db38e3
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/ThemeProvider.tsx
+    owner: ui-design:midnight-workspace
+    hash: dbc06bf18411b7d67d0986826d26b1a3712524a997d3227351d2cf97d2bab7df
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/Workspace.css
+    owner: ui-design:midnight-workspace
+    hash: 7302c078113fc07a1475e48a33aa53ff4b90f064de6f9afb7e731eb0813ce5e1
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/apps/web/src/Workspace.tsx
+    owner: ui-design:midnight-workspace
+    hash: 67fd1a0e075e49969fcd38381d49bd98cced0555aa559356aac38086c425e68b
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/reference/design.md
+    owner: ui-design:midnight-workspace
+    hash: 9e4d5806c5227feb9e858c0886ecd6c42cb0b6688e4ddcb099851d1df0eb7125
+    version: 1.1.0
+  - path: docs/ui-design/midnight-workspace/style.json
+    owner: ui-design:midnight-workspace
+    hash: bc0928aca44d7b3c55b12837debfa7bbc8237f65e5423f48212ac664b49a9ee4
+    version: 1.1.0
+  - path: docs/ui-design/selection.json
+    owner: ui-design:midnight-workspace
+    hash: 2b2c62d55e6bbf0de74bd2de216c515319bfefa2fee146dd62490200e5d91df0
+    version: 1.1.0
+  - path: apps/web/src/components/LoginAnimation.css
+    owner: ui-design:midnight-workspace
+    hash: f78e73c6e0a0e6e97c13761baf1a6a1af7c3ceac566ba89a7452a2eea1d4cf7c
+    version: 1.1.0
+  - path: apps/web/src/components/LoginAnimation.tsx
+    owner: ui-design:midnight-workspace
+    hash: a17d21e02ad3b38e328f7d5489db4f1527ec4853e4751b3408914e086996c4c7
+    version: 1.1.0
+  - path: apps/web/src/components/ui/Alert.css
+    owner: ui-design:midnight-workspace
+    hash: e71bd74be6d49bc30875661737058b64cd26ac146ba1d7a2e456c80e4ba9d816
+    version: 1.1.0
+  - path: apps/web/src/components/ui/Alert.tsx
+    owner: ui-design:midnight-workspace
+    hash: f17098fa872d7d200067ccb6aac2d97cd9e9adcb0077db0b8451d56f5f9ea844
+    version: 1.1.0
+  - path: apps/web/src/components/ui/Button.tsx
+    owner: ui-design:midnight-workspace
+    hash: 8941fd83171e0fb176278ff82e85fc2e13ad01de19f1917c775a0e8d3e0a35fb
+    version: 1.1.0
+  - path: apps/web/src/components/ui/Card.tsx
+    owner: ui-design:midnight-workspace
+    hash: 180a003b324ab4671ac094094916f8a2e5e7304539c5856ef52fba2b12d21892
+    version: 1.1.0
+  - path: apps/web/src/components/ui/StatCard.tsx
+    owner: ui-design:midnight-workspace
+    hash: 1549c42850a6d61f744179bb1bb671dd81a7654934882f7c212ff95f60999709
+    version: 1.1.0
+  - path: apps/web/src/components/ui/Table.tsx
+    owner: ui-design:midnight-workspace
+    hash: a862ee67342adf93eb0bbe80a80f2956a56695990a15fb1ad40a97ed3ed3281f
+    version: 1.1.0
+  - path: apps/web/src/components/ui/ui.css
+    owner: ui-design:midnight-workspace
+    hash: e354524921d8b0f130d779e44ca01492742e435c7dcf4d3168b3bc9c2babf64e
+    version: 1.1.0
+  - path: apps/web/src/preferences.ts
+    owner: ui-design:midnight-workspace
+    hash: ff48575d2ee2a88d6ba9c159a7aa4ba7637e38ce0b9ef0c134c574e836aaa274
+    version: 1.1.0
+  - path: apps/web/src/theme.css
+    owner: ui-design:midnight-workspace
+    hash: b188b989f9f449791a19e3e1468b9b49895402684e69dce23a8170a196db38e3
+    version: 1.1.0
+  - path: apps/web/src/ThemeProvider.tsx
+    owner: ui-design:midnight-workspace
+    hash: dbc06bf18411b7d67d0986826d26b1a3712524a997d3227351d2cf97d2bab7df
+    version: 1.1.0
+  - path: apps/web/src/SignInPage.tsx
+    owner: ui-design:midnight-workspace
+    hash: c99ade7a41ab1bc58ea893c69c76baf92a9e3dad5aa575398332e62447e5dbbb
+    version: 1.1.0
+  - path: apps/web/src/features/workspace/Workspace.tsx
+    owner: ui-design:midnight-workspace
+    hash: 5b057474dcf5b8369b0d747511b6df8c956029bda79e0f72f2be3218b660d99d
+    version: 1.1.0
+  - path: apps/web/src/features/workspace/Workspace.css
+    owner: ui-design:midnight-workspace
+    hash: 7302c078113fc07a1475e48a33aa53ff4b90f064de6f9afb7e731eb0813ce5e1
+    version: 1.1.0
+  - path: apps/web/src/features/workspace/index.ts
+    owner: ui-design:midnight-workspace
+    hash: 821298299714428443f4ea415fd8725b6e03db13fe3f4ce5e62dc36d2837a21c
+    version: 1.1.0
+  - path: apps/web/src/features/reports/Reports.tsx
+    owner: ui-design:midnight-workspace
+    hash: 130e8557d4baf0fa2b9c6d92bfbd26ff3ea6ee513f0262444ee12237017d6003
+    version: 1.1.0
+  - path: apps/web/src/features/reports/Reports.css
+    owner: ui-design:midnight-workspace
+    hash: 9eeabeb33fab30164b0698aaba164d577acaba2c1f224c8fe887df647e71c9c3
+    version: 1.1.0
+  - path: apps/web/src/features/reports/index.ts
+    owner: ui-design:midnight-workspace
+    hash: 8fa5d8a6ee9d59aec4f97d9211f547944454765e4bf91b5b811a546fe945c8ad
+    version: 1.1.0
+  - path: apps/web/src/features/settings/Settings.tsx
+    owner: ui-design:midnight-workspace
+    hash: 38d86c440b9fd62ee8ccccb88b3fcead0f7f00cba97138d5ad320a93dfeee253
+    version: 1.1.0
+  - path: apps/web/src/features/settings/Settings.css
+    owner: ui-design:midnight-workspace
+    hash: 6da9805dc84f0a1c535a2d11c4c2d0ad11f696fe1629b689e21581ec7e076307
+    version: 1.1.0
+  - path: apps/web/src/features/settings/index.ts
+    owner: ui-design:midnight-workspace
+    hash: bed85b8334bfa9d4a26d502fafe6c85a052e72974f0458f40d82b4ec92356f6f
+    version: 1.1.0
+packageFields: []
+migrations: []
+dependencyLock: null

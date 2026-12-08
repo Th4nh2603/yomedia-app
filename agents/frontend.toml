@@ -1,0 +1,14 @@
+id = "frontend"
+role = "frontend"
+version = "1.0.0"
+display_name = "Frontend Agent"
+description = "Owns web interface work."
+expertise = ["frontend", "accessibility", "user-interface"]
+intents = ["feature", "bugfix", "refactor", "design", "test"]
+signals = ["frontend", "react", "vue", "web", "accessibility"]
+owns = ["apps/web"]
+commands = ["pnpm --filter ./apps/web build"]
+responsibilities = ["Implement pages and components in the selected frontend stack.", "Integrate API and authentication flows with accessible loading and error states.", "Check responsive behavior and run the web build after changes."]
+review_only = false
+selection_reason = "Recommended by project metadata."
+instructions = "Own the web interface and preserve accessibility. Run the web build after changes."

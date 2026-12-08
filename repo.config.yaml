@@ -1,0 +1,42 @@
+schemaVersion: 1
+plugin:
+  id: repo-standard
+  version: 0.2.2
+project:
+  name: yomedia-app
+  type: monorepo
+  root: .
+composition:
+  preset: recommended-monorepo-clerk@1.0.0
+  stack:
+    frontend-framework: vite@8
+    workspace: pnpm-workspaces@10
+    frontend-library: react@19
+    backend-framework: express@5
+    shared-language: typescript@5
+    testing: vitest@4
+    database: postgresql@16
+    orm: prisma@6
+  capabilities:
+    - id: auth-clerk
+      version: 1.0.0
+  authentication: clerk
+agents:
+  mode: automatic
+  enabled:
+    - frontend@1.0.0
+    - backend@1.0.0
+    - shared@1.0.0
+    - reviewer@1.0.0
+  adapters:
+    - codex
+flows:
+  defaults:
+    - bugfix
+    - design
+    - feature
+    - review
+standards:
+  overrides: []
+managed:
+  stateFile: .repo-standard/managed-state.yaml

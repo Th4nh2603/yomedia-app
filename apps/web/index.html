@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" class="
+    [--ink:#edf2fc] [--cobalt:#587cf5] [--signal:#9ae8d1] [--mist:#0b1220] [--line:#30415d] [--alert:#ff9b9b]
+    [color-scheme:dark] text-[color:var(--ink)] [background:var(--mist)]
+    font-[family-name:'IBM_Plex_Sans',_system-ui,_sans-serif] [:where(&)_*]:box-border [:where(&)_body]:[margin:0]
+    [:where(&)_body]:min-w-[320px] [:where(&)_button]:[font-family:inherit] [:where(&)_button]:[font-size:inherit]
+    [:where(&)_button]:[font-style:inherit] [:where(&)_button]:[line-height:inherit]
+    [:where(&)_button]:min-h-[2.8rem] [:where(&)_button]:[border:0] [:where(&)_button]:rounded-[0.25rem]
+    [:where(&)_button]:[padding:0.7rem_1rem] [:where(&)_button]:[background:var(--cobalt)]
+    [:where(&)_button]:text-white [:where(&)_button]:cursor-pointer [:where(&)_button]:font-[750]
+    [:where(&)_input]:[font-family:inherit] [:where(&)_input]:[font-weight:inherit] [:where(&)_input]:[font-size:inherit]
+    [:where(&)_input]:[font-style:inherit] [:where(&)_input]:[line-height:inherit]
+    [:where(&)_input]:[border:1px_solid_var(--line)] [:where(&)_input]:rounded-[0.25rem]
+    [:where(&)_input]:[padding:0.8rem_0.9rem] [:where(&)_input]:bg-[#131e31]
+    [:where(&)_button:focus-visible]:[outline:3px_solid_var(--signal)]
+    [:where(&)_button:focus-visible]:[outline-offset:2px]
+    [:where(&)_input:focus-visible]:[outline:3px_solid_var(--signal)]
+    [:where(&)_input:focus-visible]:[outline-offset:2px] [:where(&)_form]:grid [:where(&)_form]:gap-[1rem]
+    [:where(&)_label]:grid [:where(&)_label]:gap-[0.45rem] [:where(&)_label]:font-[650]
+    [:where(&)_button:disabled]:cursor-wait [:where(&)_button:disabled]:opacity-[0.65]
+    motion-reduce:[:where(&)_*]:![scroll-behavior:auto] motion-reduce:[:where(&)_*]:![transition:none]
+    motion-reduce:[:where(&)_*]:!animate-none motion-reduce:[:where(&)_*::before]:![scroll-behavior:auto]
+    motion-reduce:[:where(&)_*::before]:![transition:none] motion-reduce:[:where(&)_*::before]:!animate-none
+    motion-reduce:[:where(&)_*::after]:![scroll-behavior:auto]
+    motion-reduce:[:where(&)_*::after]:![transition:none] motion-reduce:[:where(&)_*::after]:!animate-none
+    [&[data-theme=light]]:[color-scheme:light] [&[data-theme=light]]:[--ink:#172641]
+    [&[data-theme=light]]:[--cobalt:#3159dc] [&[data-theme=light]]:[--signal:#3159dc]
+    [&[data-theme=light]]:[--mist:#f4f7fb] [&[data-theme=light]]:[--line:#ced8e6]
+    [&[data-theme=light]]:[--alert:#b42318] [&[data-theme=light]]:[--ws-text:#172641]
+    [&[data-theme=light]]:[--ws-muted:#53657f] [&[data-theme=light]]:[--ws-border:#dce3ee]
+  ">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>web</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

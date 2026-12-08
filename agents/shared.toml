@@ -1,0 +1,14 @@
+id = "shared"
+role = "shared"
+version = "1.0.0"
+display_name = "Shared Package Agent"
+description = "Owns TypeScript contracts in packages/shared."
+expertise = ["contracts", "typescript"]
+intents = ["feature", "bugfix", "refactor", "test"]
+signals = ["shared", "contract", "types"]
+owns = ["packages/shared"]
+commands = ["pnpm --filter ./packages/shared build"]
+responsibilities = ["Define shared types and public contracts used by web and API packages.", "Coordinate contract changes with both consumers and avoid accidental breakage.", "Build the shared package after changing exported contracts."]
+review_only = false
+selection_reason = "Recommended by project metadata."
+instructions = "Own public TypeScript contracts and preserve compatibility."

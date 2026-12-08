@@ -1,0 +1,20 @@
+{
+  "name": "yomedia-app",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --filter ./packages/shared build && pnpm --parallel --filter ./apps/web --filter ./apps/api dev",
+    "dev:web": "pnpm --filter ./packages/shared build && pnpm --filter ./apps/web dev",
+    "dev:api": "pnpm --filter ./packages/shared build && pnpm --filter ./apps/api dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r run --if-present test",
+    "check:architecture": "node scripts/check-architecture.mjs",
+    "typecheck": "pnpm --filter ./packages/shared build && pnpm -r run --if-present typecheck",
+    "lint": "oxlint apps packages --ignore-pattern dist",
+    "db:migrate": "pnpm --filter ./apps/api db:migrate",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "oxlint": "1.94.0"
+  }
+}
