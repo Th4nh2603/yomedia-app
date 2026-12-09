@@ -1,9 +1,9 @@
 schemaVersion: 2
-pluginVersion: 0.2.2
+pluginVersion: 0.2.3
 files:
   - path: repo.config.yaml
     owner: core
-    hash: 1c199332d546983384f03406ceccf4ff7fe427a606233bdc94da6ca1ae5554d3
+    hash: cdd0b85c28fa66313d66ca3bfdb0f8adbf1c4de68abc30d0c10157127b11dde5
   - path: .gitignore
     owner: capability:auth-clerk
     hash: 1c8e8c7433c0382a604afca3ff80a3fb3a735e76e48fcd02abcfb5517e8a6f8b
@@ -504,6 +504,18 @@ files:
     owner: ui-design:midnight-workspace
     hash: bed85b8334bfa9d4a26d502fafe6c85a052e72974f0458f40d82b4ec92356f6f
     version: 1.1.0
+  - path: .github/workflows/deploy-sftp.yml
+    owner: integration:sftp
+    hash: 890bc0783454a52efe5392f80cd80015777b149acfc2f74045269336e73c5b9d
+    version: 1.0.0
+  - path: docs/deployment-sftp.md
+    owner: integration:sftp
+    hash: bddf8d9a5cf838b7fc87574d080e1b7068555931d9ce33117c48ccf7d3c98504
+    version: 1.0.0
 packageFields: []
-migrations: []
+migrations:
+  - id: plugin:0.2.2-to-0.2.3
+    scope: plugin
+    from: 0.2.2
+    to: 0.2.3
 dependencyLock: null

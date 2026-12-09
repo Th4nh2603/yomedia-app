@@ -1,7 +1,7 @@
 schemaVersion: 1
 plugin:
   id: repo-standard
-  version: 0.2.2
+  version: 0.2.3
 project:
   name: yomedia-app
   type: monorepo
@@ -40,3 +40,5 @@ standards:
   overrides: []
 managed:
   stateFile: .repo-standard/managed-state.yaml
+integrations:
+  deployment: sftp@1.0.0

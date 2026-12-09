@@ -1,0 +1,238 @@
+name: Deploy frontend over SFTP
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}
+permissions:
+  contents: read
+env:
+  DEPLOY_BASE_PATH: ${{ vars.DEPLOY_BASE_PATH || '/' }}
+concurrency:
+  group: sftp-production
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "10"
+          run_install: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir packages/shared run build
+      - run: pnpm run check:architecture
+      - run: pnpm --dir apps/web run typecheck
+      - name: Build frontend
+        env:
+          VITE_API_ORIGIN: ${{ vars.VITE_API_ORIGIN }}
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
+        run: |-
+          [[ "$DEPLOY_BASE_PATH" =~ ^/([A-Za-z0-9_-]+/)*$ ]]
+          if [ -z "$VITE_API_ORIGIN" ]; then unset VITE_API_ORIGIN; fi
+          test -n "$VITE_CLERK_PUBLISHABLE_KEY"
+          pnpm --dir apps/web run build --base "$DEPLOY_BASE_PATH"
+      - name: Validate static output
+        run: >
+          python3 - apps/web/dist <<'PY'
+
+          import os, pathlib, re, sys
+
+          from html.parser import HTMLParser
+
+          from urllib.parse import unquote, urlsplit
+
+          root = pathlib.Path(sys.argv[1])
+
+          if not root.is_dir() or any(p.is_symlink() for p in (root,
+          *root.parents)):
+              raise SystemExit("Missing or linked build output")
+          if not (root / "index.html").is_file():
+              raise SystemExit("Build output requires index.html")
+          extensions = {".html", ".css", ".js", ".mjs", ".json", ".svg", ".png",
+          ".jpg", ".jpeg", ".webp", ".avif", ".gif", ".ico", ".woff", ".woff2",
+          ".ttf", ".txt", ".webmanifest", ".xml", ".wasm"}
+
+          for entry in root.rglob("*"):
+              if entry.is_symlink() or not all(re.fullmatch("[A-Za-z0-9_-][A-Za-z0-9_.-]*", part) for part in entry.relative_to(root).parts):
+                  raise SystemExit("Linked or unsafe build output")
+              if not entry.is_dir() and (not entry.is_file() or entry.suffix.lower() not in extensions):
+                  raise SystemExit("Unsupported build artifact")
+
+          base = os.environ.get("DEPLOY_BASE_PATH", "/")
+
+          if not re.fullmatch(r"/(?:[A-Za-z0-9_-]+/)*", base):
+              raise SystemExit("Invalid DEPLOY_BASE_PATH")
+
+          class Assets(HTMLParser):
+              def handle_starttag(self, tag, attrs):
+                  values = dict(attrs)
+                  url = values.get("src") if tag in {"script", "img"} else None
+                  if tag == "link" and values.get("rel") in {"stylesheet", "modulepreload", "preload", "icon"}:
+                      url = values.get("href")
+                  if not url:
+                      return
+                  parsed = urlsplit(url)
+                  if parsed.scheme or parsed.netloc:
+                      return
+                  ref = unquote(parsed.path)
+                  if ref.startswith("/"):
+                      if not ref.startswith(base):
+                          raise SystemExit("Asset URL is outside the configured public base path")
+                      ref = ref[len(base):]
+                  asset = (root / ref).resolve()
+                  if not asset.is_relative_to(root.resolve()) or not asset.is_file():
+                      raise SystemExit("Referenced asset missing from build output")
+
+          Assets().feed((root / "index.html").read_text(encoding="utf-8"))
+
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.sha }}-frontend
+          path: apps/web/dist
+          if-no-files-found: error
+          retention-days: 1
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: build
+    environment: production
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ github.sha }}-frontend
+          path: deploy-output
+      - run: sudo apt-get update && sudo apt-get install -y lftp
+      - name: Deploy current main
+        env:
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          SFTP_PORT: ${{ secrets.SFTP_PORT }}
+          SFTP_USERNAME: ${{ secrets.SFTP_USERNAME }}
+          SFTP_REMOTE_DIR: ${{ secrets.SFTP_REMOTE_DIR }}
+          SFTP_KNOWN_HOSTS: ${{ secrets.SFTP_KNOWN_HOSTS }}
+          LFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          python3 - deploy-output <<'PY'
+
+          import os, pathlib, re, sys
+
+          from html.parser import HTMLParser
+
+          from urllib.parse import unquote, urlsplit
+
+          root = pathlib.Path(sys.argv[1])
+
+          if not root.is_dir() or any(p.is_symlink() for p in (root,
+          *root.parents)):
+              raise SystemExit("Missing or linked build output")
+          if not (root / "index.html").is_file():
+              raise SystemExit("Build output requires index.html")
+          extensions = {".html", ".css", ".js", ".mjs", ".json", ".svg", ".png",
+          ".jpg", ".jpeg", ".webp", ".avif", ".gif", ".ico", ".woff", ".woff2",
+          ".ttf", ".txt", ".webmanifest", ".xml", ".wasm"}
+
+          for entry in root.rglob("*"):
+              if entry.is_symlink() or not all(re.fullmatch("[A-Za-z0-9_-][A-Za-z0-9_.-]*", part) for part in entry.relative_to(root).parts):
+                  raise SystemExit("Linked or unsafe build output")
+              if not entry.is_dir() and (not entry.is_file() or entry.suffix.lower() not in extensions):
+                  raise SystemExit("Unsupported build artifact")
+
+          base = os.environ.get("DEPLOY_BASE_PATH", "/")
+
+          if not re.fullmatch(r"/(?:[A-Za-z0-9_-]+/)*", base):
+              raise SystemExit("Invalid DEPLOY_BASE_PATH")
+
+          class Assets(HTMLParser):
+              def handle_starttag(self, tag, attrs):
+                  values = dict(attrs)
+                  url = values.get("src") if tag in {"script", "img"} else None
+                  if tag == "link" and values.get("rel") in {"stylesheet", "modulepreload", "preload", "icon"}:
+                      url = values.get("href")
+                  if not url:
+                      return
+                  parsed = urlsplit(url)
+                  if parsed.scheme or parsed.netloc:
+                      return
+                  ref = unquote(parsed.path)
+                  if ref.startswith("/"):
+                      if not ref.startswith(base):
+                          raise SystemExit("Asset URL is outside the configured public base path")
+                      ref = ref[len(base):]
+                  asset = (root / ref).resolve()
+                  if not asset.is_relative_to(root.resolve()) or not asset.is_file():
+                      raise SystemExit("Referenced asset missing from build output")
+
+          Assets().feed((root / "index.html").read_text(encoding="utf-8"))
+
+          PY
+
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq
+          .object.sha)
+
+          if [ "$head" != "$GITHUB_SHA" ]; then echo "Skipping stale commit";
+          exit 0; fi
+
+          python3 -  <<'PY'
+
+          import os, pathlib, re, shutil, subprocess, tempfile
+
+
+          def setting(key, pattern):
+              value = os.environ.get(key, "")
+              if not re.fullmatch(pattern, value, flags=re.ASCII):
+                  raise SystemExit("Missing or invalid " + key)
+              return value
+
+          host = setting("SFTP_HOST", r"[A-Za-z0-9][A-Za-z0-9.-]{0,252}")
+
+          user = setting("SFTP_USERNAME", r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}")
+
+          port = setting("SFTP_PORT", r"[0-9]{1,5}")
+
+          target = setting("SFTP_REMOTE_DIR",
+          r"/?[A-Za-z0-9_-][A-Za-z0-9_.-]*(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*")
+
+          if not 1 <= int(port) <= 65535:
+              raise SystemExit("Invalid SFTP_PORT")
+          if not os.environ.get("LFTP_PASSWORD") or not
+          os.environ.get("SFTP_KNOWN_HOSTS"):
+              raise SystemExit("Password and verified known_hosts are required")
+
+          with tempfile.TemporaryDirectory(prefix="deploy-") as tmp:
+              local = pathlib.Path(tmp)
+              known = local / "known_hosts"
+              known.touch(mode=0o600)
+              known.write_text(os.environ["SFTP_KNOWN_HOSTS"] + "\n", encoding="utf-8")
+              for section in ("assets", "pages"):
+                  (local / section).mkdir()
+              output = pathlib.Path("deploy-output")
+              for source in output.rglob("*"):
+                  if source.is_file():
+                      section = "pages" if source.suffix.lower() == ".html" else "assets"
+                      file = local / section / source.relative_to(output)
+                      file.parent.mkdir(parents=True, exist_ok=True)
+                      shutil.copyfile(source, file)
+              commands = "\n".join([
+                  "set cmd:fail-exit yes", "set net:max-retries 2", "set net:timeout 15",
+                  "set sftp:auto-confirm no",
+                  'set sftp:connect-program "ssh -a -x -oStrictHostKeyChecking=yes -oUserKnownHostsFile=' + str(known) + ' -oGlobalKnownHostsFile=/dev/null"',
+                  "open --env-password -u " + user + " sftp://" + host + ":" + port,
+                  "cd " + target,
+                  "mirror --reverse --transfer-all --overwrite --no-perms --no-symlinks assets .",
+                  "mirror --reverse --transfer-all --overwrite --no-perms --no-symlinks pages .",
+                  "bye",
+              ]) + "\n"
+              subprocess.run(["lftp", "--norc"], cwd=local, input=commands, text=True, check=True, timeout=300)
+          PY
