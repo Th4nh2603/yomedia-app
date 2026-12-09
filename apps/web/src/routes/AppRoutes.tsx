@@ -1,6 +1,9 @@
 import { useAuth } from "@clerk/react";
 import { type ComponentType } from "react";
-import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
+import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from "react-router";
+import { Icon, WorkspaceLayout } from "../components/workspace/WorkspaceLayout";
+import { workspaceStyles } from "../components/workspace/workspaceStyles";
+import Reports from "../features/reports";
 import { UploadWorkspace } from "../features/uploads";
 import { returnPath } from "./paths";
 import { appStyles } from "../shared/styles/appStyles";
@@ -24,11 +27,27 @@ type AppRoutesProps = {
 
 export function AppRoutes({ SignInPage }: AppRoutesProps) {
   const { search } = useLocation();
-  const redirectTo = returnPath(new URLSearchParams(search).get("redirect_url"), window.location.origin, signInUrl, ["/uploads"]);
+  const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const redirectTo = returnPath(new URLSearchParams(search).get("redirect_url"), window.location.origin, signInUrl, ["/uploads", "/reports"]);
   return <Routes>
-    <Route path={signInUrl + "/*"} element={<SignInPage signInUrl={signInUrl} redirectTo={redirectTo} />} />
+    <Route
+      path={signInUrl + "/*"}
+      element={<SignInPage signInUrl={basePath + signInUrl} redirectTo={basePath + redirectTo} />}
+    />
     <Route element={<RequireSession />}>
       <Route path="/uploads" element={<UploadWorkspace />} />
+      <Route path="/reports" element={
+        <WorkspaceLayout
+          home="/uploads"
+          navigation={closeMenu => <nav aria-label="Workspace pages">
+            <NavLink to="/uploads" onClick={closeMenu}><Icon name="project" /><span>Upload file</span></NavLink>
+            <NavLink to="/reports" onClick={closeMenu}><Icon name="report" /><span>Hoạt động</span></NavLink>
+          </nav>}
+          toolbar={<div className={workspaceStyles.wsSettingsBreadcrumb}><Link to="/uploads">Workspace</Link><span>/</span>Hoạt động</div>}
+        >
+          <main className={workspaceStyles.wsContent}><Reports /></main>
+        </WorkspaceLayout>
+      } />
     </Route>
     <Route path="*" element={<Navigate to="/uploads" replace />} />
   </Routes>;

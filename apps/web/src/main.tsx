@@ -63,5 +63,5 @@ function ThemedApp() {
 }
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode><BrowserRouter><ThemeProvider><ThemedApp /></ThemeProvider></BrowserRouter></StrictMode>,
+  <StrictMode>   <BrowserRouter basename={import.meta.env.BASE_URL}><ThemeProvider><ThemedApp /></ThemeProvider></BrowserRouter></StrictMode>,
 );
