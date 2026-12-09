@@ -1,5 +1,6 @@
 import { parse } from "acorn";
 import { ancestor } from "acorn-walk";
+import { localAssetName } from "./localAssetName";
 
 const sdkUrls = new Map([
   ["components/sdk/anwidget.js", "https://media.yomedia.vn/yomedia/js/banner/sdk/anwidget.js"],
@@ -8,11 +9,14 @@ const sdkUrls = new Map([
   ["https://code.jquery.com/jquery-3.4.1.min.js", "https://media.yomedia.vn/yomedia/js/banner/jquery/jquery-2026.min.js"],
 ]);
 
-export function embedImages(source: string, images: ReadonlyMap<string, string>) {
+const imagesWithoutManifestType = new Set(["playBtn0001.png", "preplaytvc0001.png", "s_off.png", "s_on.png", "htt.png"]);
+
+export function embedImages(source: string, images: ReadonlyMap<string, string>, videos?: ReadonlyMap<string, string>) {
   const ast = parse(source, { ecmaVersion: "latest", sourceType: "module", locations: true, allowHashBang: true });
   const replacements: { start: number; end: number; value: string; image: string; line: number }[] = [];
   const typeInsertions = new Set<number>();
   const sdkReplacements: { start: number; end: number; value: string; line: number }[] = [];
+  const videoReplacements: { start: number; end: number; value: string }[] = [];
 
   ancestor(ast, {
     Literal(node, _state, ancestors) {
@@ -36,16 +40,21 @@ export function embedImages(source: string, images: ReadonlyMap<string, string>)
       }
       if (parent.type.startsWith("Import") || parent.type.startsWith("Export")) return;
 
-      const match = /^(?:[^:/\\?#\s][^:/\\?#]*\/)*([^:/\\?#]+\.png)(?:[?#].*)?$/i.exec(node.value);
-      if (!match) return;
-      const image = match[1];
-      const base64 = images.get(image);
-      if (!base64) return;
+      const image = localAssetName(node.value);
+      if (!image) return;
+      const videoUrl = videos?.get(image);
+      if (videoUrl) {
+        videoReplacements.push({ start: node.start, end: node.end, value: JSON.stringify(videoUrl) });
+        return;
+      }
+      const dataUrl = images.get(image);
+      if (!dataUrl) return;
 
       const entry = ancestors.at(-3);
       const array = ancestors.at(-4);
       const manifest = ancestors.at(-5);
-      if (parent.type === "Property" && parent.key.type === "Identifier" && parent.key.name === "src"
+      if (!imagesWithoutManifestType.has(image)
+        && parent.type === "Property" && parent.key.type === "Identifier" && parent.key.name === "src"
         && entry?.type === "ObjectExpression" && array?.type === "ArrayExpression"
         && manifest?.type === "Property" && manifest.key.type === "Identifier" && manifest.key.name === "manifest"
         && !entry.properties.some(property => property.type === "Property" && (
@@ -57,7 +66,7 @@ export function embedImages(source: string, images: ReadonlyMap<string, string>)
       replacements.push({
         start: node.start,
         end: node.end,
-        value: JSON.stringify(`data:image/png;base64,${base64}`),
+        value: JSON.stringify(dataUrl),
         image,
         line: node.loc?.start.line ?? 1,
       });
@@ -67,6 +76,7 @@ export function embedImages(source: string, images: ReadonlyMap<string, string>)
   const edits = [
     ...replacements,
     ...sdkReplacements,
+    ...videoReplacements,
     ...Array.from(typeInsertions, start => ({ start, end: start, value: "type: createjs.AbstractLoader.IMAGE, " })),
   ].sort((left, right) => left.start - right.start);
   const parts: string[] = [];

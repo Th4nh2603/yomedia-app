@@ -1,4 +1,5 @@
 export const uploadStyles = {
+  uploadsHtmlPreview: "block w-full h-[480px] mt-3 rounded-lg border border-solid [border-color:var(--ws-border)] bg-white",
   uploadsHeader: "flex items-center justify-between gap-[1rem] mb-[2rem] [&_h1]:[margin:0] [&_h1]:text-[clamp(2rem,_5vw,_3rem)] " +
     "[&_h1]:tracking-[-.04em] [&_p]:text-[color:var(--ws-muted)] [&_p]:[margin:.5rem_0_0]",
   uploadsPage: "[&_h2]:[margin:0] [&_h2]:text-[1.1rem]",
@@ -73,8 +74,6 @@ export const uploadStyles = {
   uploadsPreviewExtension: "font-[750]",
   uploadsThumbnail: "uploads-thumbnail absolute inset-[0] w-full h-full object-cover " +
     "motion-safe:[transition:transform_.2s_ease,_filter_.2s_ease]",
-  uploadsFileReady: "absolute z-[1] grid place-items-center w-[40px] h-[40px] rounded-[50%] [border:1px_solid_#a7f3d0] " +
-    "bg-[#ecfdf5] text-[#047857] [box-shadow:0_4px_14px_#0f172a55] pointer-events-none motion-safe:animate-uploads-confirm",
-  uploadsReadyCheck: "w-[9px] h-[16px] border-solid [border-color:currentColor] [border-width:0_3px_3px_0] " +
-    "[transform:translateY(-2px)_rotate(45deg)]",
+  uploadsFileReady: "absolute z-[1] w-[64px] h-[64px] object-contain [filter:drop-shadow(0_2px_4px_#020617b3)] " +
+    "pointer-events-none motion-safe:animate-uploads-confirm",
 };

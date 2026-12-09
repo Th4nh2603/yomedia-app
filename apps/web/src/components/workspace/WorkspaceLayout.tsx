@@ -4,6 +4,8 @@ import { Link } from "react-router";
 import { Button } from "../ui/Button";
 import { workspaceStyles } from "./workspaceStyles";
 
+declare const __WEB_VERSION__: string;
+
 const iconPaths: Record<string, ReactNode> = {
   home: <><path d="m3 10 9-7 9 7v10H3Z" /><path d="M9 20v-7h6v7" /></>,
   chart: <><rect x="4" y="12" width="3" height="8" rx="1" /><rect x="10" y="4" width="3" height="16" rx="1" /><rect x="16" y="8" width="3" height="12" rx="1" /></>,
@@ -48,6 +50,7 @@ export function WorkspaceLayout({ home = "/#dashboard", navigation, sidebarFoote
       <Link className={workspaceStyles.wsBrand} to={home} onClick={closeMenu}><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="ws-logo" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#62d9ff" /><stop offset="1" stopColor="#8544fa" /></linearGradient></defs><path d="m6 25 10-19 10 19M11 18h10" fill="none" stroke="url(#ws-logo)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /></svg>Nexora</Link>
       {navigation(closeMenu)}
       {sidebarFooter}
+      <small className="mt-auto pt-4 text-[color:var(--ws-muted)] tabular-nums">Version {__WEB_VERSION__}</small>
     </aside>
     {menuOpen && <Button variant="ghost" className={workspaceStyles.wsMenuBackdrop} type="button" aria-label="Close navigation" onClick={closeMenu} />}
     <div className={workspaceStyles.wsMain}>

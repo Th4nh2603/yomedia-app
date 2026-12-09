@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import framework from "@vitejs/plugin-react";
@@ -6,8 +7,15 @@ import tailwindcss from "tailwindcss";
 const stylesheet = "virtual:tailwind.css";
 const stylesheetId = "\0" + stylesheet;
 const content = fileURLToPath(new URL("./", import.meta.url)).replaceAll("\\", "/");
+const { version, releaseDate }: { version: string; releaseDate: string } = JSON.parse(
+  readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
+);
+const [major, minor] = version.split(".");
+const [year, month, day] = releaseDate.split("-");
+const webVersion = `${major}.${minor}.${month}${day}${year}`;
 
 export default defineConfig({
+  define: { __WEB_VERSION__: JSON.stringify(webVersion) },
   plugins: [
     framework(),
     {

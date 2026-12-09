@@ -1,7 +1,10 @@
 {
   "name": "yomedia-app",
+  "version": "0.1.0",
+  "releaseDate": "2026-12-08",
   "private": true,
   "scripts": {
+    "version:show": "node -p \"require('./package.json').version\"",
     "dev": "pnpm --filter ./packages/shared build && pnpm --parallel --filter ./apps/web --filter ./apps/api dev",
     "dev:web": "pnpm --filter ./packages/shared build && pnpm --filter ./apps/web dev",
     "dev:api": "pnpm --filter ./packages/shared build && pnpm --filter ./apps/api dev",

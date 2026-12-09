@@ -1,5 +1,21 @@
 # yomedia-app
 
+## Repository version
+
+Run `pnpm version:show` to read the current monorepo version from the root
+`package.json`. Record upcoming changes under **Unreleased** in
+[CHANGELOG.md](CHANGELOG.md).
+
+The workspace sidebar shows `major.minor.MMDDYYYY`, derived from the root
+version and the `releaseDate` field (`YYYY-MM-DD`). The web build embeds this
+label so it stays consistent across deployments of the same release.
+
+For a release, update the root version using SemVer, update `releaseDate`, and move the relevant
+changelog entries under that version. After committing both files, create an
+annotated Git tag that matches the root version, for example
+`git tag -a v0.1.0 -m "Release v0.1.0"`. Use `git tag --list "v*"` to list
+release versions.
+
 ## Architecture
 
 Read [Generated architecture v1](ARCHITECTURE.md) before adding features. Run `pnpm check:architecture` to check module boundaries.
