@@ -7,6 +7,8 @@ import { Link } from "react-router";
 import { Icon, WorkspaceLayout } from "../../components/workspace/WorkspaceLayout";
 import { uploadStyles } from "./uploadStyles";
 import { workspaceStyles } from "../../components/workspace/workspaceStyles";
+import { useRecordUploadActivity } from "../upload-activity";
+import type { UploadActivity } from "@yomedia-app/shared";
 
 type LocalFile = { id: number; file: DropzoneFile };
 type ImageResult = { base64: string } | { error: string };
@@ -20,6 +22,14 @@ type ScriptBatch = {
 const maxFileSizeMiB = 25;
 const allowedExtensions = [".png", ".img", ".html", ".js"];
 const formatLabel = allowedExtensions.join(", ");
+
+function activityFileType(file: File): UploadActivity["fileTypes"][number] {
+  if (/\.(mp4|webm|mov)$/i.test(file.name)) return "video";
+  if (/\.js$/i.test(file.name)) return "javascript";
+  if (/\.html$/i.test(file.name)) return "html";
+  if (/\.(png|img)$/i.test(file.name)) return "image";
+  return "other";
+}
 
 function readBase64(file: File, signal: AbortSignal): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -134,6 +144,7 @@ function JavaScriptPreview({ file, onClose }: { file: File | EmbeddedScript; onC
 }
 
 export function UploadWorkspace() {
+  const recordActivity = useRecordUploadActivity();
   const [files, setFiles] = useState<LocalFile[]>([]);
   const [previewId, setPreviewId] = useState<number>();
   const [embeddedPreviewId, setEmbeddedPreviewId] = useState<number>();
@@ -171,6 +182,8 @@ export function UploadWorkspace() {
         ]));
         downloadFile("scripts-with-images.zip", zipSync(entries, { level: 0 }).slice().buffer, "application/zip");
       }
+      if (outputs.length) recordActivity({ action: "download", status: "requested", fileTypes: ["javascript"],
+        fileCount: outputs.length, output: outputs.length === 1 ? "javascript" : "zip" });
       return;
     }
     if (downloadable.length === 1) {
@@ -180,11 +193,18 @@ export function UploadWorkspace() {
       const content = downloadable.map(({ name, base64 }) => `${name}\n${base64}`).join("\n\n");
       downloadFile("images.base64.txt", content);
     }
+    if (downloadable.length) recordActivity({ action: "download", status: "requested", fileTypes: ["image"],
+      fileCount: downloadable.length, output: "base64" });
   }
 
   async function submitImages() {
+    if (conversion.current) return;
     const controller = new AbortController();
+    const startedAt = performance.now();
+    const selection = { fileCount: files.length, fileTypes: [...new Set(files.map(({ file }) => activityFileType(file)))] };
+    let status: "success" | "partial" | "failed" = "failed";
     conversion.current = controller;
+    recordActivity({ ...selection, action: "process", status: "started" });
     setConverting(true);
     try {
       const nextResults = new Map<number, ImageResult>();
@@ -239,9 +259,18 @@ export function UploadWorkspace() {
           batch.messages.push({ text: `${file.name}: không thể đọc hoặc phân tích mã JavaScript.`, variant: "error" });
         }
       }
+      if (controller.signal.aborted) return;
+      const imageSuccesses = [...nextResults.values()].filter(result => "base64" in result).length;
+      const hasOutput = imageSuccesses + batch.outputs.length > 0;
+      const hasIssues = imageSuccesses < images.length || batch.outputs.length < scripts.length || batch.messages.length > 0;
+      status = hasOutput ? (hasIssues ? "partial" : "success") : "failed";
       setResults(nextResults);
       setScriptBatch(batch);
+    } catch {
+      if (!controller.signal.aborted) setErrors(current => [...current, "Không thể xử lý các file đã chọn."]);
     } finally {
+      recordActivity({ ...selection, action: "process", status: controller.signal.aborted ? "cancelled" : status,
+        durationMs: Math.round(performance.now() - startedAt) });
       if (conversion.current === controller) {
         conversion.current = null;
         setConverting(false);
@@ -286,6 +315,7 @@ export function UploadWorkspace() {
         }
         const entry = { id: nextFileId.current++, file };
         setFiles(current => [...current, entry]);
+        recordActivity({ action: "add", status: "accepted", fileCount: 1, fileTypes: [activityFileType(file)] });
         done();
       },
     });
@@ -297,6 +327,10 @@ export function UploadWorkspace() {
     instance.on("addedfiles", () => { if (active) setProcessingFiles(false); });
     instance.on("error", (file: DropzoneFile, message: string) => {
       if (!active) return;
+      const extension = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+      const reason = file.size === 0 ? "empty" : file.size > maxFileSizeMiB * 1024 * 1024 ? "too_large"
+        : !allowedExtensions.includes(extension) ? "unsupported" : "invalid";
+      recordActivity({ action: "add", status: "rejected", fileCount: 1, fileTypes: [activityFileType(file)], reason });
       setErrors(current => [...current, `${file.name} — ${message}`]);
       instance.removeFile(file);
     });
@@ -307,12 +341,13 @@ export function UploadWorkspace() {
       dropzone.current = null;
       instance.destroy();
     };
-  }, [uploadSession]);
+  }, [uploadSession, recordActivity]);
 
   return <WorkspaceLayout
     home="/uploads"
     navigation={closeMenu => <nav aria-label="Ch?c n?ng">
       <Link className="active" to="/uploads" aria-current="page" onClick={closeMenu}><Icon name="project" /><span>Upload file</span></Link>
+      <Link to="/reports" onClick={closeMenu}><Icon name="report" /><span>Hoạt động</span></Link>
     </nav>}
     toolbar={<div className={workspaceStyles.wsSettingsBreadcrumb}><span>Workspace</span><span>/</span>Upload file</div>}
   >
@@ -350,10 +385,11 @@ export function UploadWorkspace() {
       onClose={() => setEmbeddedPreviewId(undefined)} />}
     {files.length > 0 && <div className={uploadStyles.uploadsSubmit}>
       <Button variant="primary" disabled={converting || processingFiles || (images.length === 0 && scripts.length === 0)}
-        onClick={() => void submitImages()}>{converting ? "Đang chuyển đổi…" : "Submit"}</Button>
-      <Button type="button" className="uploads-cancel" onClick={cancelUploads}>Cancel</Button>
+        onClick={() => void submitImages()}>{converting ? "Đang chuyển đổi…" : "Xử lý file"}</Button>
+      <Button type="button" className="uploads-cancel" onClick={cancelUploads}>Hủy</Button>
       <Button type="button" className="uploads-download" disabled={converting || (scripts.length > 0 ? !currentBatch?.outputs.length : downloadable.length === 0)}
-        onClick={downloadResults}>Download</Button>
+        onClick={downloadResults}>Tải kết quả</Button>
+      <Link to="/reports">Xem lịch sử</Link>
       {images.length === 0 && scripts.length === 0 && <span>Chọn ảnh PNG hoặc file JS để xử lý.</span>}
     </div>}
     {currentBatch && scripts.length > 0 && <section className={uploadStyles.uploadsResults} aria-label="Kết quả xử lý JS">

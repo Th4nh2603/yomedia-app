@@ -19,6 +19,15 @@ model UploadAccess {
   userId String @id
 }
 
+model UploadActivity {
+  id        String   @id @default(cuid())
+  ownerId   String
+  event     Json
+  createdAt DateTime @default(now())
+
+  @@index([ownerId, createdAt, id])
+}
+
 model StoredUpload {
   id String @id
   ownerId String

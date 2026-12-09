@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { extname } from "node:path";
 import { createUploadService } from "./modules/uploads/application/service.js";
 import { createUploadRepository } from "./modules/uploads/infrastructure/repository.js";
+import { createUploadActivityRepository } from "./modules/upload-activity/infrastructure/repository.js";
 import { withUploadLock } from "./modules/uploads/infrastructure/lock.js";
 import { scan } from "./modules/uploads/infrastructure/scanner.js";
 import { removeStored, retrieve, store, writeKeyVersion } from "./modules/uploads/infrastructure/storage.js";
@@ -20,6 +21,7 @@ export const createDependencies = () => {
     repository: createUploadRepository(database.db), randomUUID, extname, withUploadLock, removeStored, retrieve, scan, store, writeKeyVersion
   });
 
-  return { config, health: createHealthService(), closeDatabase: database.closeDatabase, uploads, bootstrap: async () => {} };
+  const uploadActivity = createUploadActivityRepository(database.db);
+  return { config, health: createHealthService(), closeDatabase: database.closeDatabase, uploads, uploadActivity, bootstrap: async () => {} };
 };
 export type Dependencies = ReturnType<typeof createDependencies>;
