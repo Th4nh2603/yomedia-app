@@ -58,7 +58,7 @@ export function WorkspaceLayout({ home = "/#dashboard", navigation, sidebarFoote
         <Button variant="ghost" className={workspaceStyles.wsMenuToggle} type="button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-controls="workspace-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}><Icon name="menu" /></Button>
         {toolbar}
         <div className={workspaceStyles.wsUser}><UserButton /><div><strong>{user?.fullName || user?.username || "Your workspace"}</strong><span>{user?.primaryEmailAddress?.emailAddress}</span></div></div>
-        <SignOutButton redirectUrl="/"><Button className={workspaceStyles.wsSignout} type="button">Sign out</Button></SignOutButton>
+        <SignOutButton><Button className={workspaceStyles.wsSignout} type="button">Sign out</Button></SignOutButton>
       </header>
       {children}
     </div>

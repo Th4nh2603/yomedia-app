@@ -10,3 +10,13 @@ export function returnPath(raw: string | null, origin: string, signInUrl: string
     return "/uploads";
   }
 }
+
+export function signInEntryUrl(returnTo?: string): string {
+  const params = new URLSearchParams({ sign_in: "1" });
+  if (returnTo) params.set("redirect_url", returnTo);
+  return import.meta.env.BASE_URL + "?" + params.toString();
+}
+
+export function appRouteUrl(path: string): string {
+  return import.meta.env.BASE_URL + "#" + path;
+}

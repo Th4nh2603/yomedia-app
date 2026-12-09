@@ -1,10 +1,11 @@
 import "virtual:tailwind.css";
-import { BrowserRouter, useNavigate } from "react-router";
+import { HashRouter } from "react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ClerkProvider } from "@clerk/react";
-import App, { signInUrl } from "./App";
+import App from "./App";
 import { ThemeProvider, useTheme } from "./ThemeProvider";
+import { appRouteUrl, signInEntryUrl } from "./routes/paths";
 import { readThemePreference } from "./preferences";
 
 const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
@@ -12,17 +13,14 @@ if (!publishableKey) throw new Error("Set VITE_CLERK_PUBLISHABLE_KEY in .env");
 document.documentElement.dataset.theme = readThemePreference();
 
 function ThemedApp() {
-  const navigate = useNavigate();
   const { theme } = useTheme();
   return (
     <ClerkProvider
-      routerPush={to => navigate(to)}
-      routerReplace={to => navigate(to, { replace: true })}
       publishableKey={publishableKey}
-      signInUrl={signInUrl}
-      afterSignOutUrl="/"
-      signInFallbackRedirectUrl="/"
-      signUpFallbackRedirectUrl="/"
+      signInUrl={signInEntryUrl()}
+      afterSignOutUrl={appRouteUrl("/")}
+      signInFallbackRedirectUrl={appRouteUrl("/")}
+      signUpFallbackRedirectUrl={appRouteUrl("/")}
       appearance={{
         variables: theme === "light" ? {
           colorPrimary: "#3159dc",
@@ -63,5 +61,5 @@ function ThemedApp() {
 }
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode>   <BrowserRouter basename={import.meta.env.BASE_URL}><ThemeProvider><ThemedApp /></ThemeProvider></BrowserRouter></StrictMode>,
+  <StrictMode>   <HashRouter><ThemeProvider><ThemedApp /></ThemeProvider></HashRouter></StrictMode>,
 );

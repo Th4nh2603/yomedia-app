@@ -1,19 +1,18 @@
-import { Link } from "react-router";
 import { SignIn } from "@clerk/react";
 import { useState } from "react";
 import { readLoginAnimationPreference } from "./preferences";
 import { LoginAnimation } from "./components/LoginAnimation";
 import { appStyles } from "./shared/styles/appStyles";
 
-export function SignInPage({ signInUrl, redirectTo }: { signInUrl: string; redirectTo?: string }) {
+export function SignInPage({ redirectTo }: { redirectTo: string }) {
   const [loginAnimation] = useState(readLoginAnimationPreference);
   return (
   <main className={appStyles.signinLayout}>
     <section className={appStyles.signinStory} aria-label="Workspace welcome">
-      <Link className={appStyles.signinBrand} to="/" aria-label="Workspace home">
+      <a className={appStyles.signinBrand} href={import.meta.env.BASE_URL} aria-label="Workspace home">
         <span className={appStyles.brandMark} aria-hidden="true">w<span>・</span></span>
         <span>workspace</span>
-      </Link>
+      </a>
       <div className={appStyles.signinStoryContent}>
         <LoginAnimation enabled={loginAnimation} />
       </div>
@@ -27,7 +26,7 @@ export function SignInPage({ signInUrl, redirectTo }: { signInUrl: string; redir
           <h2>Welcome back.</h2>
           <p>Sign in and make yourself at home.</p>
         </div>
-        <SignIn routing="path" path={signInUrl} forceRedirectUrl={redirectTo} signUpForceRedirectUrl={redirectTo} appearance={{
+        <SignIn routing="hash" forceRedirectUrl={redirectTo} signUpForceRedirectUrl={redirectTo} appearance={{
           variables: {
             borderRadius: "0.8rem",
             fontFamily: '"IBM Plex Sans", system-ui, sans-serif',

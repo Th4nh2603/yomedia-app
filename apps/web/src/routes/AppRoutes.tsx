@@ -1,11 +1,11 @@
 import { useAuth } from "@clerk/react";
-import { type ComponentType } from "react";
+import { useEffect, type ComponentType } from "react";
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from "react-router";
 import { Icon, WorkspaceLayout } from "../components/workspace/WorkspaceLayout";
 import { workspaceStyles } from "../components/workspace/workspaceStyles";
 import Reports from "../features/reports";
 import { UploadWorkspace } from "../features/uploads";
-import { returnPath } from "./paths";
+import { appRouteUrl, returnPath, signInEntryUrl } from "./paths";
 import { appStyles } from "../shared/styles/appStyles";
 
 export const signInUrl = (import.meta.env.VITE_CLERK_SIGN_IN_URL || "/sign-in").replace(/\/+$/, "") || "/sign-in";
@@ -15,24 +15,33 @@ function RequireSession() {
   const { pathname, search, hash } = useLocation();
   if (!isLoaded) return <main className={appStyles.loading} role="status">Checking your session…</main>;
   if (isSignedIn) return <Outlet key={userId} />;
-  const params = new URLSearchParams({ redirect_url: pathname + search + hash });
-  return <Navigate to={signInUrl + "?" + params.toString()} replace />;
+  return <RedirectToSignIn returnTo={pathname + search + hash} />;
 }
 
-export type SignInPageProps = { signInUrl: string; redirectTo: string };
+function RedirectToSignIn({ returnTo }: { returnTo?: string }) {
+  useEffect(() => {
+    window.location.replace(signInEntryUrl(returnTo));
+  }, [returnTo]);
+  return <main className={appStyles.loading} role="status">Opening sign-in?</main>;
+}
+
+export type SignInPageProps = { redirectTo: string };
 
 type AppRoutesProps = {
   SignInPage: ComponentType<SignInPageProps>;
 };
 
 export function AppRoutes({ SignInPage }: AppRoutesProps) {
-  const { search } = useLocation();
-  const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
-  const redirectTo = returnPath(new URLSearchParams(search).get("redirect_url"), window.location.origin, signInUrl, ["/uploads", "/reports"]);
+  // Clerk uses the hash for its own sign-in steps in this mode.
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("sign_in") === "1") {
+    const redirectTo = returnPath(params.get("redirect_url"), window.location.origin, signInUrl, ["/uploads", "/reports"]);
+    return <SignInPage redirectTo={appRouteUrl(redirectTo)} />;
+  }
   return <Routes>
     <Route
       path={signInUrl + "/*"}
-      element={<SignInPage signInUrl={basePath + signInUrl} redirectTo={basePath + redirectTo} />}
+      element={<RedirectToSignIn />}
     />
     <Route element={<RequireSession />}>
       <Route path="/uploads" element={<UploadWorkspace />} />
