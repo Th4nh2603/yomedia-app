@@ -15,6 +15,7 @@ const iconPaths: Record<string, ReactNode> = {
   message: <><path d="M4 4h16v13H8l-5 4V5Z" /><path d="m8 12 5-5" /></>,
   report: <><path d="M5 3h9l5 5v13H5Zm9 0v6h5M8 13h8m-8 4h5" /></>,
   link: <><path d="m9 15 6-6m-8 4-2 2a4 4 0 0 0 6 6l3-3M17 11l2-2a4 4 0 0 0-6-6l-3 3" /></>,
+  adDemo: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m10 9 5 3-5 3Z" /></>,
   settings: <><path d="m9 3-1 3-3 1v4l-2 2 2 3 3 1 1 4h5l1-4 3-1 2-3-2-2V7l-3-1-1-3Z" /><circle cx="11.5" cy="12" r="3" /></>,
   search: <><circle cx="10" cy="10" r="6" /><path d="m15 15 5 5" /></>,
   bell: <><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5Zm5 3h4" /></>,

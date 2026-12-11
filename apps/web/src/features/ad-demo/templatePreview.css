@@ -1,0 +1,22 @@
+.ad-demo-preview {
+  --preview-height: clamp(15rem, 32vw, 25rem);
+  height: var(--preview-height);
+  overflow: auto;
+}
+
+.ad-demo-preview > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ad-demo-preview:hover {
+    overflow: clip;
+  }
+
+  .ad-demo-preview:hover > img {
+    transform: translateY(min(0px, calc(var(--preview-height) - 100%)));
+    transition: transform 9s linear;
+  }
+}

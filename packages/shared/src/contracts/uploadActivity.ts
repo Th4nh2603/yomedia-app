@@ -25,4 +25,9 @@ export const UploadActivitySchema = z.discriminatedUnion("action", [
 ]);
 
 export type UploadActivity = z.infer<typeof UploadActivitySchema>;
-export type UploadActivityRow = UploadActivity & { id: string; createdAt: string };
+export type UploadActivityRow = UploadActivity & {
+  id: string;
+  createdAt: string;
+  ownerId: string;
+  ipAddress: string | null;
+};

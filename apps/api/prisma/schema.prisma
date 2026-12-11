@@ -22,6 +22,7 @@ model UploadAccess {
 model UploadActivity {
   id        String   @id @default(cuid())
   ownerId   String
+  ipAddress String?
   event     Json
   createdAt DateTime @default(now())
 

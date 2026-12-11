@@ -18,7 +18,7 @@ export function registerUploadActivityRoutes(app: Express, activity: UploadActiv
       response.status(400).json({ error: "Invalid upload activity" });
       return;
     }
-    await activity.record(ownerId, event.data);
+    await activity.record(ownerId, event.data, request.ip ?? null);
     response.status(201).json({ recorded: true });
   });
 

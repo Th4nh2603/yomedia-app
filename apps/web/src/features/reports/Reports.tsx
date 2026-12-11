@@ -1,4 +1,4 @@
-import { useAuth } from "@clerk/react";
+import { useAuth, useUser } from "@clerk/react";
 import { useEffect, useState } from "react";
 import type { UploadActivityRow } from "@yomedia-app/shared";
 import { Alert } from "../../components/ui/Alert";
@@ -18,8 +18,13 @@ const statuses = {
 const fileTypes = { image: "Ảnh", javascript: "JS", html: "HTML", video: "Video", other: "Khác" };
 const reasons = { empty: "File rỗng", too_large: "Vượt giới hạn dung lượng", unsupported: "Định dạng không hỗ trợ", invalid: "File không hợp lệ" };
 const dateFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" });
-const columns: readonly TableColumn<UploadActivityRow>[] = [
+const reportColumns = (user: ReturnType<typeof useUser>["user"]): readonly TableColumn<UploadActivityRow>[] => [
   { key: "time", header: "Thời gian", render: row => dateFormat.format(new Date(row.createdAt)) },
+  { key: "user", header: "Người thực hiện", render: row => {
+    if (!user || user.id !== row.ownerId) return row.ownerId ?? "—";
+    return user.primaryEmailAddress?.emailAddress || user.username || user.fullName || row.ownerId;
+  } },
+  { key: "ip", header: "Địa chỉ IP", render: row => row.ipAddress ?? "—" },
   { key: "action", header: "Thao tác", render: row => actions[row.action] },
   { key: "files", header: "File", render: row => `${row.fileCount} · ${row.fileTypes.map(type => fileTypes[type]).join(", ")}` },
   { key: "status", header: "Kết quả", render: row => row.action === "add" && row.reason
@@ -28,6 +33,7 @@ const columns: readonly TableColumn<UploadActivityRow>[] = [
 
 export default function Reports() {
   const { getToken } = useAuth();
+  const { user } = useUser();
   const [rows, setRows] = useState<UploadActivityRow[]>([]);
   const [state, setState] = useState<"loading" | "loaded" | "error">("loading");
   const [refresh, setRefresh] = useState(0);
@@ -86,7 +92,7 @@ export default function Reports() {
             {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>} />
-        <Table columns={columns} data={visible} getRowKey={row => row.id}
+        <Table columns={reportColumns(user)} data={visible} getRowKey={row => row.id}
           caption="Lịch sử thao tác xử lý file" emptyMessage="Chưa có hoạt động trong bộ lọc này." />
       </Card>
     </>}

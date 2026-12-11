@@ -3,15 +3,14 @@ export const uploadStyles = {
   uploadsHeader: "flex items-center justify-between gap-[1rem] mb-[2rem] [&_h1]:[margin:0] [&_h1]:text-[clamp(2rem,_5vw,_3rem)] " +
     "[&_h1]:tracking-[-.04em] [&_p]:text-[color:var(--ws-muted)] [&_p]:[margin:.5rem_0_0]",
   uploadsPage: "[&_h2]:[margin:0] [&_h2]:text-[1.1rem]",
-  uploadsDrop: "[&_p]:text-[color:var(--ws-muted)] [&_p]:[margin:0] grid justify-items-center gap-[.75rem] " +
+  uploadsDrop: "relative [&_p]:text-[color:var(--ws-muted)] [&_p]:[margin:0] grid justify-items-center gap-[.75rem] " +
     "[padding:clamp(1.5rem,_6vw,_3.5rem)_1rem] [border:2px_solid_var(--cobalt)] rounded-[.35rem] " +
     "[background:var(--ws-panel)] text-[color:var(--ws-text)] w-full text-center " +
-    "[transition:background-color_.2s_ease,_box-shadow_.2s_ease] [&_.uploads-error]:text-[color:var(--alert)] " +
-    "[&_.uploads-error_p]:text-[color:var(--alert)] " +
+    "[transition:background-color_.2s_ease,_box-shadow_.2s_ease] " +
+    "hover:[background:color-mix(in_srgb,_var(--cobalt)_8%,_var(--ws-panel))] " +
     "[&.dz-drag-hover]:[background:color-mix(in_srgb,_var(--cobalt)_15%,_var(--ws-panel))] " +
     "[&.dz-drag-hover]:[box-shadow:inset_0_0_0_1px_var(--cobalt)] " +
-    "[&.dz-drag-hover_.uploads-icon]:[transform:translateY(-4px)] " +
-    "motion-safe:[&_.uploads-error]:animate-uploads-appear",
+    "[&.dz-drag-hover_.uploads-icon]:[transform:translateY(-4px)]",
   uploadsPrompt: "[&:not([hidden])]:grid [&:not([hidden])]:justify-items-center [&:not([hidden])]:gap-[.75rem]",
   uploadsSubmit: "flex flex-wrap items-center gap-[.75rem] mt-[1rem] [&_button]:bg-[#3159dc] " +
     "[&_button]:[transition:background-color_.16s_ease,_box-shadow_.16s_ease,_transform_.16s_ease] " +
@@ -34,11 +33,10 @@ export const uploadStyles = {
     "[&_textarea]:[background:var(--ws-panel)] [&_textarea]:text-[color:var(--ws-text)] " +
     "[&_textarea]:[border:1px_solid_var(--ws-border)] [&_textarea]:rounded-[.5rem] " +
     "[&_textarea]:font-[family-name:monospace] [&_textarea]:resize-y",
-  uploadsError: "uploads-error min-w-[0] [overflow-wrap:anywhere] [&_ul]:[margin:.5rem_0_0] [&_ul]:text-start",
   uploadsIcon: "uploads-icon grid place-items-center w-[3rem] [aspect-ratio:1] rounded-[.8rem] " +
     "[background:color-mix(in_srgb,_var(--cobalt)_22%,_var(--ws-panel))] text-[color:var(--ws-text)] text-[1.6rem] " +
     "[transition:transform_.2s_ease]",
-  uploadsPicker: "relative mt-[.5rem] [padding:.75rem_1.25rem] rounded-[.55rem] bg-[#3159dc] text-white " +
+  uploadsPicker: "absolute inset-0 z-[1] cursor-pointer rounded-[inherit] border-0 bg-transparent " +
     "[&:focus-visible]:[outline:3px_solid_var(--signal)] [&:focus-visible]:[outline-offset:3px]",
   uploadsProcessing: "[&:empty]:absolute",
   uploadsSpinner: "w-[1.25rem] [aspect-ratio:1] border-2 border-solid " +
@@ -63,12 +61,15 @@ export const uploadStyles = {
     "motion-safe:[&:focus-within_.uploads-thumbnail]:[transform:scale(1.08)] " +
     "motion-safe:[&:focus-within_.uploads-thumbnail]:[filter:blur(5px)] " +
     "motion-safe:[&_progress]:[transition:opacity_.4s_ease-in]",
-  uploadsPreviews: "flex flex-wrap justify-center gap-[1rem] w-full list-none [padding:0] [margin:.5rem_0_0]",
+  uploadsPreviews: "relative z-[2] pointer-events-none [&>li]:pointer-events-auto " +
+    "flex flex-wrap justify-center gap-[1rem] w-full list-none [padding:0] [margin:.5rem_0_0]",
   uploadsCodeDialog: "w-[min(56rem,_calc(100%_-_2rem))] max-h-[calc(100%_-_2rem)] [padding:1rem] [border:1px_solid_var(--line)] " +
     "rounded-[.75rem] [background:var(--ws-panel)] text-[color:var(--ws-text)] [&::backdrop]:bg-[#020617b3] " +
     "[&_header]:flex [&_header]:items-center [&_header]:justify-between [&_header]:gap-[1rem] " +
     "[&_h2]:[overflow-wrap:anywhere] [&_h2]:min-w-[0] [&_pre]:max-h-[65vh] [&_pre]:overflow-auto " +
-    "[&_pre]:[padding:1rem] [&_pre]:[background:var(--mist)] [&_pre]:rounded-[.5rem]",
+    "[&_pre]:[padding:1rem] [&_pre]:bg-[#1e293b] [&_pre]:text-[#f8fafc] " +
+    "[&_pre]:[border:1px_solid_#64748b] [&_pre]:rounded-[.5rem] [&_pre]:leading-[1.55] " +
+    "[&_pre]:[scrollbar-color:#94a3b8_#1e293b]",
   uploadsPreviewImage: "relative grid place-items-center w-[120px] h-[120px] overflow-hidden rounded-[20px] [background:var(--ws-border)] " +
     "[&.is-complete_progress]:opacity-[0]",
   uploadsPreviewExtension: "font-[750]",

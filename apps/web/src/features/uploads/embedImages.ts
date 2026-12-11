@@ -1,6 +1,6 @@
 import { parse } from "acorn";
 import { ancestor } from "acorn-walk";
-import { localAssetName } from "./localAssetName";
+import { imageExtension, localAssetName } from "./localAssetName";
 
 const sdkUrls = new Map([
   ["components/sdk/anwidget.js", "https://media.yomedia.vn/yomedia/js/banner/sdk/anwidget.js"],
@@ -17,6 +17,7 @@ export function embedImages(source: string, images: ReadonlyMap<string, string>,
   const typeInsertions = new Set<number>();
   const sdkReplacements: { start: number; end: number; value: string; line: number }[] = [];
   const videoReplacements: { start: number; end: number; value: string }[] = [];
+  const imageNames = new Set<string>();
 
   ancestor(ast, {
     Literal(node, _state, ancestors) {
@@ -42,6 +43,7 @@ export function embedImages(source: string, images: ReadonlyMap<string, string>,
 
       const image = localAssetName(node.value);
       if (!image) return;
+      if (imageExtension.test(image)) imageNames.add(image);
       const videoUrl = videos?.get(image);
       if (videoUrl) {
         videoReplacements.push({ start: node.start, end: node.end, value: JSON.stringify(videoUrl) });
@@ -88,6 +90,7 @@ export function embedImages(source: string, images: ReadonlyMap<string, string>,
   parts.push(source.slice(offset));
   return {
     source: parts.join(""),
+    imageNames,
     sdkReferences: sdkReplacements.map(({ line, start, end, value }) => ({
       line, before: source.slice(start, end), after: value,
     })),
