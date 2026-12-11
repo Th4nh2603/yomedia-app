@@ -15,7 +15,7 @@ export const buildApp = (dependencies = createDependencies()) => {
   registerHealthRoutes(app, dependencies.health);
   registerAuthRoutes(app);
   registerUploadRoutes(app, dependencies.uploads);
-  registerUploadActivityRoutes(app, dependencies.uploadActivity);
+  registerUploadActivityRoutes(app, dependencies.uploadActivity, dependencies.isAdmin);
   app.use((_error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
     console.error("Request failed");
     response.status(500).json({ error: "Unable to complete request" });

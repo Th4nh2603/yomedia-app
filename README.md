@@ -35,7 +35,18 @@ Read [Generated architecture v1](ARCHITECTURE.md) before adding features. Run `p
 | `/sign-in/*` | Public | Sign-in and Clerk flow steps. Set `VITE_CLERK_SIGN_IN_URL` to change the base path. |
 | `/uploads` | Clerk session and API file access grant | File workspace |
 | `/reports`, `/settings` | Clerk session | Midnight Workspace screens when that design is applied |
+| `/admin/reports` | Clerk session and Admin role | Upload activity across accounts |
 | Other web paths | Public | Page not found |
+
+### Activity administration
+
+Apply the database migrations with `pnpm db:migrate` before starting the updated API.
+Use `pnpm --filter ./apps/api role-access grant-admin <clerk-user-id>` to grant
+access to the admin activity report. Use `list-admins` to list assignments or
+`revoke-admin <clerk-user-id>` to remove one. Verify the target Clerk user ID
+before granting access. Upload storage access still uses `upload-access`.
+The admin report supports filtering by Clerk user ID. The API logs successful
+admin activity reads with the admin ID, filter and page.
 
 Build the web app with `pnpm --filter ./apps/web build` and verify architecture with `pnpm check:architecture`. Test direct navigation and browser refresh with `pnpm --filter ./apps/web preview`. On your production host, serve assets from `apps/web/dist/` and rewrite frontend page requests to `index.html`, including `/upload.html`. Serve static assets first and return a 404 for missing assets. If the API shares the web origin, forward API requests such as `/api/*`, `/auth/*` and `/health` to the backend before applying the SPA fallback.
 

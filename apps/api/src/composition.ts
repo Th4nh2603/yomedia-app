@@ -22,6 +22,8 @@ export const createDependencies = () => {
   });
 
   const uploadActivity = createUploadActivityRepository(database.db);
-  return { config, health: createHealthService(), closeDatabase: database.closeDatabase, uploads, uploadActivity, bootstrap: async () => {} };
+  const isAdmin = async (userId: string) =>
+    (await database.db.userRole.findUnique({ where: { userId } }))?.role === "ADMIN";
+  return { config, health: createHealthService(), closeDatabase: database.closeDatabase, uploads, uploadActivity, isAdmin, bootstrap: async () => {} };
 };
 export type Dependencies = ReturnType<typeof createDependencies>;

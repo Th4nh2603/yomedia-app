@@ -19,6 +19,15 @@ model UploadAccess {
   userId String @id
 }
 
+enum AppRole {
+  ADMIN
+}
+
+model UserRole {
+  userId String  @id
+  role   AppRole
+}
+
 model UploadActivity {
   id        String   @id @default(cuid())
   ownerId   String
@@ -27,6 +36,7 @@ model UploadActivity {
   createdAt DateTime @default(now())
 
   @@index([ownerId, createdAt, id])
+  @@index([createdAt, id])
 }
 
 model StoredUpload {

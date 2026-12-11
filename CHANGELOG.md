@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added Admin roles and a protected workspace for reviewing upload activity across accounts.
+
 - Add an Ad Demo workspace page for generating YoMedia ad format demo links.
 
 - Report JavaScript files that need no edits as informational results.
