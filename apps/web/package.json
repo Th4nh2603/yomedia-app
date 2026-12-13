@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
+    "test": "node --experimental-strip-types --test tests/mail-recipients.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

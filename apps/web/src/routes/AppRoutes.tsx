@@ -4,6 +4,7 @@ import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from "rea
 import { Icon, WorkspaceLayout } from "../components/workspace/WorkspaceLayout";
 import { workspaceStyles } from "../components/workspace/workspaceStyles";
 import { AdDemo } from "../features/ad-demo";
+import { Mail } from "../features/mail";
 import Reports, { AdminReports } from "../features/reports";
 import { UploadWorkspace } from "../features/uploads";
 import { appRouteUrl, returnPath, signInEntryUrl } from "./paths";
@@ -62,6 +63,7 @@ function WorkspacePage({ title, adminOnly = false, children }: {
       <NavLink to="/uploads" onClick={closeMenu}><Icon name="project" /><span>Upload file</span></NavLink>
       <NavLink to="/reports" onClick={closeMenu}><Icon name="report" /><span>Activity</span></NavLink>
       <NavLink to="/ad-demo" onClick={closeMenu}><Icon name="adDemo" /><span>Ad Demo</span></NavLink>
+      <NavLink to="/mail" onClick={closeMenu}><Icon name="message" /><span>Mail</span></NavLink>
       {role === "admin" && <NavLink to="/admin/reports" onClick={closeMenu}><Icon name="report" /><span>Quản trị hoạt động</span></NavLink>}
     </nav>}
     toolbar={<div className={workspaceStyles.wsSettingsBreadcrumb}><Link to="/uploads">Workspace</Link><span>/</span>{title}</div>}
@@ -78,7 +80,7 @@ export function AppRoutes({ SignInPage }: AppRoutesProps) {
   // Clerk uses the hash for its own sign-in steps in this mode.
   const params = new URLSearchParams(window.location.search);
   if (params.get("sign_in") === "1") {
-    const redirectTo = returnPath(params.get("redirect_url"), window.location.origin, signInUrl, ["/uploads", "/reports", "/ad-demo", "/admin/reports"]);
+    const redirectTo = returnPath(params.get("redirect_url"), window.location.origin, signInUrl, ["/uploads", "/reports", "/ad-demo", "/admin/reports", "/mail"]);
     return <SignInPage redirectTo={appRouteUrl(redirectTo)} />;
   }
   return <Routes>
@@ -91,6 +93,7 @@ export function AppRoutes({ SignInPage }: AppRoutesProps) {
       <Route path="/reports" element={<WorkspacePage title="Hoạt động"><Reports /></WorkspacePage>} />
       <Route path="/admin/reports" element={<WorkspacePage key="admin-reports" title="Quản trị hoạt động" adminOnly><AdminReports /></WorkspacePage>} />
       <Route path="/ad-demo" element={<WorkspacePage title="Ad Demo"><AdDemo /></WorkspacePage>} />
+      <Route path="/mail" element={<WorkspacePage title="Mail"><Mail /></WorkspacePage>} />
     </Route>
     <Route path="*" element={<Navigate to="/uploads" replace />} />
   </Routes>;

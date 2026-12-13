@@ -52,3 +52,46 @@ model StoredUpload {
   @@index([ownerId, status, id])
   @@index([status, updatedAt])
 }
+
+model MailConnection {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  tenantId      String
+  homeAccountId String
+  accountLabel  String
+  tokenCache    Bytes
+  keyVersion    Int      @default(1)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  sendRequests  MailSendRequest[]
+}
+
+model MailOAuthTransaction {
+  id                 String   @id @default(cuid())
+  stateHash          String   @unique
+  bindingHash        String
+  userId             String
+  sessionId          String
+  verifier           Bytes
+  expiresAt          DateTime
+  usedAt             DateTime?
+  pendingTokenCache  Bytes?
+  pendingTenantId    String?
+  pendingAccountId   String?
+  pendingAccountLabel String?
+  createdAt          DateTime @default(now())
+  @@index([userId, expiresAt])
+}
+
+model MailSendRequest {
+  id           String         @id @default(cuid())
+  connectionId String
+  connection   MailConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  key          String
+  action       String
+  fingerprint  String
+  status       String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  @@unique([connectionId, key])
+}
