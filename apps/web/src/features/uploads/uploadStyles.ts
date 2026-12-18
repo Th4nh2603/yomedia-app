@@ -1,7 +1,5 @@
 export const uploadStyles = {
   uploadsHtmlPreview: "block w-full h-[480px] mt-3 rounded-lg border border-solid [border-color:var(--ws-border)] bg-white",
-  uploadsHeader: "flex items-center justify-between gap-[1rem] mb-[2rem] [&_h1]:[margin:0] [&_h1]:text-[clamp(2rem,_5vw,_3rem)] " +
-    "[&_h1]:tracking-[-.04em] [&_p]:text-[color:var(--ws-muted)] [&_p]:[margin:.5rem_0_0]",
   uploadsPage: "[&_h2]:[margin:0] [&_h2]:text-[1.1rem]",
   uploadsDrop: "relative [&_p]:text-[color:var(--ws-muted)] [&_p]:[margin:0] grid justify-items-center gap-[.75rem] " +
     "[padding:clamp(1.5rem,_6vw,_3.5rem)_1rem] [border:2px_solid_var(--cobalt)] rounded-[.35rem] " +

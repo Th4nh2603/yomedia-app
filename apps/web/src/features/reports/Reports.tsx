@@ -6,6 +6,7 @@ import { Button } from "../../components/ui/Button";
 import { Card, CardHeader } from "../../components/ui/Card";
 import { StatCard } from "../../components/ui/StatCard";
 import { Table } from "../../components/ui/Table";
+import { PageHeading } from "../../components/workspace/PageHeading";
 import { workspaceStyles } from "../../components/workspace/workspaceStyles";
 import { loadUploadActivity } from "../upload-activity";
 import { reportColumns, statuses } from "./reportColumns";
@@ -44,10 +45,7 @@ export default function Reports() {
   const recent = rows.filter(row => Date.parse(row.createdAt) >= cutoff);
   const visible = recent.filter(row => !status || row.status === status);
   return <div className={reportsStyles.reportsPage}>
-    <div className={workspaceStyles.wsPageHeading}><div>
-      <h1>Hoạt động xử lý file</h1>
-      <p>Hiển thị tối đa 100 sự kiện gần nhất của bạn.</p>
-    </div></div>
+    <PageHeading title="My Activity" description="Review your 100 most recent file events." />
     <div className={reportsStyles.reportsToolbar}>
       <label>Thời gian{" "}<select value={period} onChange={event => setPeriod(Number(event.target.value))}>
         <option value={7}>7 ngày</option><option value={30}>30 ngày</option><option value={90}>90 ngày</option>

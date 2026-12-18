@@ -1,3 +1,4 @@
+import { PageHeading } from "../../components/workspace/PageHeading";
 import { useState, type FormEvent } from "react";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
@@ -89,8 +90,8 @@ export function AdDemo() {
     }
   }
 
-  return <div className="mx-auto grid max-w-5xl gap-5">
-    <h1 className="m-0 text-2xl font-semibold">Ad Formats Demo Form</h1>
+  return <div>
+    <PageHeading title="Ad Demo" description="Configure an ad format and generate a demo link." />
     <Card>
       <form className="grid gap-5" onSubmit={submit} onChange={clearOutput} onReset={() => {
         setView("");

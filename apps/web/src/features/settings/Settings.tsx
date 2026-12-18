@@ -1,5 +1,6 @@
 import { UserAvatar, useClerk, useUser } from "@clerk/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router";
 import { Button } from "../../components/ui/Button";
 import { Card, CardHeader } from "../../components/ui/Card";
 import { Alert } from "../../components/ui/Alert";
@@ -7,7 +8,7 @@ import { readLoginAnimationPreference, saveLoginAnimationPreference } from "../.
 import { useTheme } from "../../ThemeProvider";
 import type { Theme } from "../../preferences";
 import { settingsStyles } from "./settingsStyles";
-import { workspaceStyles } from "../../components/workspace/workspaceStyles";
+import { PageHeading } from "../../components/workspace/PageHeading";
 
 export default function Settings() {
   const { user, isLoaded } = useUser();
@@ -16,6 +17,14 @@ export default function Settings() {
   const [animation, setAnimation] = useState(readLoginAnimationPreference);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const { hash, key } = useLocation();
+
+  useEffect(() => {
+    if (!isLoaded || !hash.startsWith("#settings-")) return;
+    const section = document.getElementById(hash.slice(1));
+    section?.focus({ preventScroll: true });
+    section?.scrollIntoView({ block: "start" });
+  }, [hash, key, isLoaded]);
 
   function changeTheme(nextTheme: Theme) {
     try {
@@ -45,20 +54,21 @@ export default function Settings() {
   if (!user) return null;
 
   return (
-    <div className={settingsStyles.settingsPage}>
-      <div className={workspaceStyles.wsPageHeading}>
-        <div><h1>Settings</h1><p>Make your workspace feel a little more like you.</p></div>
+    <div>
+      <PageHeading title="Settings" description="Manage your account, appearance and sign-in preferences.">
         <span className={settingsStyles.settingsAccountLabel}><span /> Personal account</span>
-      </div>
+      </PageHeading>
       <div className={settingsStyles.settingsLayout}>
         <nav className={settingsStyles.settingsNavigation} aria-label="Settings sections">
-          <a href="#settings-profile">Profile <span>↗</span></a>
-          <a href="#settings-security">Security <span>↗</span></a>
-          <a href="#settings-preferences">Preferences <span>↗</span></a>
-          <p>Your account. Your preferences.<br />All in one place.</p>
+          {["Profile", "Security", "Preferences"].map(label => {
+            const target = "#settings-" + label.toLowerCase();
+            return <Link key={target} to={{ hash: target }} aria-current={hash === target ? "location" : undefined}>
+              {label}<span aria-hidden="true">↓</span>
+            </Link>;
+          })}
         </nav>
         <div className={settingsStyles.settingsSections}>
-          <Card id="settings-profile">
+          <Card id="settings-profile" tabIndex={-1}>
             <CardHeader title="Personal profile" subtitle="Your identity across the workspace." action={<span className={settingsStyles.settingsChip}>Clerk account</span>} />
             <div className={settingsStyles.settingsProfileSummary}>
               <UserAvatar appearance={{ elements: { avatarBox: settingsStyles.settingsAvatar } }} />
@@ -73,7 +83,7 @@ export default function Settings() {
             </dl>
             <p className={settingsStyles.settingsFootnote}>Profile changes are managed securely through your Clerk account.</p>
           </Card>
-          <Card id="settings-security">
+          <Card id="settings-security" tabIndex={-1}>
             <CardHeader title="Security" subtitle="Keep your account and your work protected." />
             <div className={settingsStyles.settingsRow}>
               <span className={settingsStyles.settingsFeatureIcon} aria-hidden="true">◇</span>
@@ -86,8 +96,8 @@ export default function Settings() {
               <Button onClick={() => openUserProfile({ __experimental_startPath: "/security" })}>View sessions</Button>
             </div>
           </Card>
-          <Card id="settings-preferences">
-            <CardHeader title="Preferences" subtitle="Small details that make your day better." />
+          <Card id="settings-preferences" tabIndex={-1}>
+            <CardHeader title="Preferences" subtitle="These choices apply to this browser." />
             <div className={settingsStyles.settingsRow}>
               <span className={settingsStyles.settingsFeatureIcon} aria-hidden="true">◐</span>
               <div><h3 id="theme-label">Appearance</h3><p>Choose a look that feels right for you.</p></div>
@@ -105,7 +115,6 @@ export default function Settings() {
             {notice && <Alert variant="info" title="Preferences saved" onClose={() => setNotice("")}>{notice}</Alert>}
             {error && <Alert variant="error" title="Unable to save preferences" onClose={() => setError("")}>{error}</Alert>}
           </Card>
-          <p className={settingsStyles.settingsEndNote}>A space for good things. Built around you.</p>
         </div>
       </div>
     </div>

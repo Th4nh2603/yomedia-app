@@ -1,6 +1,5 @@
 export const settingsStyles = {
   settingsAvatar: "size-14 rounded-full",
-  settingsPage: "max-w-[1120px] [margin:0_auto] [&_.ws-page-heading]:mb-[30px]",
   settingsAccountLabel: "flex items-center gap-[8px] [padding:9px_13px] [border:1px_solid_var(--ws-border)] rounded-[9px] " +
     "text-[color:var(--ws-muted)] text-[11px] whitespace-nowrap [&>span]:w-[6px] [&>span]:h-[6px] " +
     "[&>span]:rounded-[50%] [&>span]:bg-[#9b83fb] until480:hidden",

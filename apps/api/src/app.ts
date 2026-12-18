@@ -1,3 +1,6 @@
+import { clerkMiddleware } from "@clerk/express";
+import { registerSessionSync, registerUserWebhook } from "./modules/users/http/routes.js";
+import { registerSftpRoutes } from "./modules/sftp/http/routes.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -11,9 +14,13 @@ export const buildApp = (dependencies = createDependencies()) => {
   const app = express();
   app.use(helmet());
   app.use(cors({ origin: dependencies.config.webOrigin, credentials: true }));
+  registerUserWebhook(app, dependencies.users);
   app.use(express.json());
   registerHealthRoutes(app, dependencies.health);
+  app.use(clerkMiddleware());
+  registerSessionSync(app, dependencies.users);
   registerAuthRoutes(app);
+  registerSftpRoutes(app, dependencies.sftp, dependencies.isAdmin);
   registerUploadRoutes(app, dependencies.uploads);
   registerUploadActivityRoutes(app, dependencies.uploadActivity, dependencies.isAdmin);
   app.use((_error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {

@@ -9,10 +9,24 @@ datasource db {
 
 model User {
   id           String   @id @default(cuid())
-  username        String   @unique
+  username     String?  @unique
+  clerkUserId  String?  @unique
+  email        String?
+  fullName     String?
+  avatarUrl    String?
+  status       UserStatus @default(ACTIVE)
+  role         AppRole    @default(USER)
+  lastLoginAt  DateTime?
+  clerkUpdatedAt DateTime?
   passwordHash String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+  DELETED
 }
 
 model UploadAccess {
@@ -20,12 +34,8 @@ model UploadAccess {
 }
 
 enum AppRole {
+  USER
   ADMIN
-}
-
-model UserRole {
-  userId String  @id
-  role   AppRole
 }
 
 model UploadActivity {
@@ -51,4 +61,42 @@ model StoredUpload {
   updatedAt DateTime @default(now()) @updatedAt
   @@index([ownerId, status, id])
   @@index([status, updatedAt])
+}
+
+enum SftpAuthType {
+  PASSWORD
+  PRIVATE_KEY
+}
+
+model SftpConnection {
+  id String @id @default(uuid())
+  name String @unique
+  host String
+  port Int @default(22)
+  username String
+  authType SftpAuthType
+  encryptedSecret Bytes
+  keyVersion Int
+  hostFingerprint String
+  rootDirectory String
+  isEnabled Boolean @default(true)
+  lastTestAt DateTime?
+  lastTestSuccess Boolean?
+  createdBy String
+  updatedBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SftpActivityLog {
+  id String @id @default(uuid())
+  connectionId String?
+  userId String
+  action String
+  path String?
+  success Boolean
+  createdAt DateTime @default(now())
+
+  @@index([connectionId, createdAt])
+  @@index([userId, createdAt])
 }

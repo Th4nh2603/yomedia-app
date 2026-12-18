@@ -92,10 +92,10 @@ export const workspaceStyles = {
   wsMenuToggle: "hidden bg-transparent [&.ui-button]:[padding:6px] until720:grid until720:place-items-center",
   wsContent: "[padding:25px_28px_16px] max-w-[1720px] [margin:auto] until1250:[padding:22px_20px] until720:[padding:22px_16px] " +
     "until380:[padding-inline:12px] [&>.ui-alert]:mb-[18px]",
-  wsPageHeading: "ws-page-heading flex items-center justify-between gap-[15px] mb-[22px] [&_h1]:text-[30px] [&_h1]:leading-[1.2] " +
+  wsPageHeading: "ws-page-heading flex items-start justify-between gap-[15px] [margin:0_0_24px] [&_h1]:text-[30px] [&_h1]:font-bold [&_h1]:leading-[1.2] " +
     "[&_h1]:tracking-[-.8px] [&_h1]:[margin:0_0_4px] [&_p]:[margin:0] [&_p]:text-[color:var(--ws-muted)] " +
-    "[&_p]:text-[14px] [&_p]:leading-[1.6] until980:items-start until980:[&_p]:text-[12px] until720:[&_h1]:text-[27px] " +
-    "until720:[&_p]:max-w-[310px]",
+    "[&_p]:text-[14px] [&_p]:leading-[1.6] until980:[&_p]:text-[12px] until720:[&_h1]:text-[27px] " +
+    "until720:flex-col until720:gap-3",
   wsDemoLabel: "flex items-center gap-[8px] shrink-0 [border:1px_solid_var(--ws-border)] rounded-[9px] [padding:11px_15px] " +
     "text-[color:var(--ws-muted)] text-[12px] [&_i]:w-[6px] [&_i]:h-[6px] [&_i]:rounded-[50%] [&_i]:bg-[#a58aff] " +
     "until980:[padding:8px] until980:text-[10px] until720:[padding:6px] until380:hidden " +

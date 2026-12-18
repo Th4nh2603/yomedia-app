@@ -7,6 +7,9 @@ import { workspaceStyles } from "./workspaceStyles";
 declare const __WEB_VERSION__: string;
 
 const iconPaths: Record<string, ReactNode> = {
+  upload: <path d="M12 15V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5" />,
+  shield: <><path d="M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5Z" /><path d="m8.5 12 2.5 2.5 4.5-5" /></>,
+  server: <><rect x="3" y="3" width="18" height="7" rx="2" /><rect x="3" y="14" width="18" height="7" rx="2" /><path d="M7 6.5h1M7 17.5h1" /></>,
   home: <><path d="m3 10 9-7 9 7v10H3Z" /><path d="M9 20v-7h6v7" /></>,
   chart: <><rect x="4" y="12" width="3" height="8" rx="1" /><rect x="10" y="4" width="3" height="16" rx="1" /><rect x="16" y="8" width="3" height="12" rx="1" /></>,
   project: <><rect x="4" y="6" width="16" height="15" rx="3" /><path d="M8 3v6m8-6v6M8 14l3 3 5-6" /></>,

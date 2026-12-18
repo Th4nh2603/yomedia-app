@@ -1,3 +1,4 @@
+import { PageHeading } from "../../components/workspace/PageHeading";
 import { Button } from "../../components/ui/Button";
 import { Alert } from "../../components/ui/Alert";
 import { NotificationPopup } from "../../components/ui/NotificationPopup";
@@ -7,11 +8,9 @@ import { diffLines } from "diff";
 import { strToU8, zipSync } from "fflate";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Icon, WorkspaceLayout } from "../../components/workspace/WorkspaceLayout";
 import { uploadStyles } from "./uploadStyles";
 import { imageExtension } from "./localAssetName";
 import uploadSuccessIcon from "./upload-success.png";
-import { workspaceStyles } from "../../components/workspace/workspaceStyles";
 import { useRecordUploadActivity } from "../upload-activity";
 import type { UploadActivity } from "@yomedia-app/shared";
 
@@ -562,16 +561,7 @@ export function UploadWorkspace() {
     };
   }, [uploadSession, recordActivity]);
 
-  return <WorkspaceLayout
-    home="/uploads"
-    navigation={closeMenu => <nav aria-label="Workspace pages">
-      <Link className="active" to="/uploads" aria-current="page" onClick={closeMenu}><Icon name="project" /><span>Upload file</span></Link>
-      <Link to="/reports" onClick={closeMenu}><Icon name="report" /><span>Activity</span></Link>
-      <Link to="/ad-demo" onClick={closeMenu}><Icon name="adDemo" /><span>Ad Demo</span></Link>
-    </nav>}
-    toolbar={<div className={workspaceStyles.wsSettingsBreadcrumb}><span>Workspace</span><span>/</span>Upload file</div>}
-  >
-    <main className={`${workspaceStyles.wsContent} ${uploadStyles.uploadsPage}`}>
+  return <div className={uploadStyles.uploadsPage}>
     {errors.length > 0 ? (
       <NotificationPopup variant="error" title={`Không thể thêm ${errors.length} file.`} onClose={() => setErrors([])}>
         <ul className="m-0 max-h-[50vh] list-disc overflow-auto pl-4">
@@ -580,12 +570,7 @@ export function UploadWorkspace() {
       </NotificationPopup>
     ) : notification && <NotificationPopup {...processingNotifications[notification]} onClose={() => setNotification(undefined)} />}
     {processingStage && <LoadingScreen title="Đang xử lý file" message={processingLabels[processingStage]} onCancel={cancelUploads} />}
-    <header className={uploadStyles.uploadsHeader}>
-      <div>
-        <h1>Upload file</h1>
-        <p>Thử chọn hoặc kéo thả file để xem tiến trình mô phỏng trên trình duyệt.</p>
-      </div>
-    </header>
+    <PageHeading title="Upload Files" description="Select or drop files to simulate uploads in your browser." />
 
     <section ref={dropArea} className={uploadStyles.uploadsDrop} aria-label="Thêm file">
       <button ref={picker} type="button" className={uploadStyles.uploadsPicker}
@@ -651,6 +636,5 @@ export function UploadWorkspace() {
       {currentBatch.previews.map(({ id, name, previewDocument }) => <iframe key={id} title={`Xem trước ${name}`}
         className={uploadStyles.uploadsHtmlPreview} sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={previewDocument} />)}
     </section>}
-    </main>
-  </WorkspaceLayout>;
+  </div>;
 }

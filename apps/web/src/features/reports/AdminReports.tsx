@@ -1,3 +1,4 @@
+import { PageHeading } from "../../components/workspace/PageHeading";
 import { useAuth } from "@clerk/react";
 import { useEffect, useState } from "react";
 import type { UploadActivityRow } from "@yomedia-app/shared";
@@ -47,7 +48,7 @@ export function AdminReports() {
 
   const labels = new Map(result?.rows.map(row => [row.id, row.ownerLabel]));
   return <div className={reportsStyles.reportsPage}>
-    <h1>Hoạt động toàn hệ thống</h1>
+    <PageHeading title="System Activity" description="Review file activity across all workspace accounts." />
     <form className={reportsStyles.reportsToolbar} onSubmit={event => {
       event.preventDefault();
       const ownerId = String(new FormData(event.currentTarget).get("ownerId") ?? "").trim();

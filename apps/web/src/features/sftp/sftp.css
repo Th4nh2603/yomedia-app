@@ -1,0 +1,28 @@
+.sftp { overflow-wrap: anywhere; }
+.sftp > p, .sftp article p, .sftp small { color: var(--ws-muted); margin: 6px 0; }
+.sftp [role=alert] { color: #ffaaaa; }
+.sftp [role=status] { color: #8cead4; }
+.sftp section header, .sftp article { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin:16px 0; }
+.sftp article, .sftp form, .sftp section { padding:18px; border:1px solid var(--ws-border); background:var(--ws-panel); border-radius:14px; }
+.sftp button { border-radius:8px; background:#223149; padding:6px 12px; margin:3px; cursor:pointer; }
+.sftp button.primary { background:#6344cb; }
+.sftp button:disabled { opacity:.55; cursor:default; }
+.sftp button:hover:enabled { background:#493da0; }
+.sftp fieldset { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr)); gap:16px; }
+.sftp legend { font-size:18px; margin-bottom:16px; }
+.sftp .wide { grid-column:1/-1; }
+.sftp input:not([type=checkbox]), .sftp select, .sftp textarea { display:block; width:100%; background:#0b1421; border:1px solid #43526b; border-radius:8px; padding:10px; margin-top:6px; }
+.sftp .scroll { overflow:auto; }
+.sftp .folder-list { display:grid; gap:8px; margin:16px 0; max-height:42vh; overflow:auto; grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr)); }
+.sftp .folder-list button { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; padding:14px; text-align:left; }
+.sftp .folder-list svg { color:#af9cff; }
+[data-theme=light] .sftp .folder-list svg { color:inherit; }
+.sftp table { width:100%; text-align:left; }
+.sftp th,.sftp td { padding:10px; white-space:nowrap; border-bottom:1px solid var(--ws-border); }
+.sftp td button,.sftp nav button { background:transparent; color:#b9afff; }
+[data-theme=light] .sftp button { background:#eeeafb; color:#493389; }
+[data-theme=light] .sftp button.primary,
+[data-theme=light] .sftp button:hover:enabled { background:#5945c8; color:white; }
+[data-theme=light] .sftp :is(input:not([type=checkbox]),select,textarea) { background:white; color:var(--ws-text); border-color:#adbbd2; }
+[data-theme=light] .sftp [role=alert] { color:#a12929; }
+[data-theme=light] .sftp [role=status] { color:#116957; }

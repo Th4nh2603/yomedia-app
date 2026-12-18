@@ -1,3 +1,6 @@
+import { userRoles } from "./modules/users/infrastructure/roles.js";
+import { profile } from "./modules/users/application/sync.js";
+import { profiles } from "./modules/users/infrastructure/repository.js";
 import { clerkClient } from "@clerk/express";
 import { createDatabase } from "./db/index.js";
 
@@ -10,16 +13,20 @@ if (extra.length || !(action === "list-admins" && userId === undefined ||
 }
 
 const { db, closeDatabase } = createDatabase();
+const roles = userRoles(db);
 try {
   if (action === "list-admins") {
-    const admins = await db.userRole.findMany({ where: { role: "ADMIN" }, orderBy: { userId: "asc" } });
-    for (const admin of admins) console.log(admin.userId);
+    for (const admin of await roles.list()) console.log(admin.clerkUserId);
   } else if (action === "grant-admin") {
-    await clerkClient.users.getUser(userId);
-    await db.userRole.createMany({ data: { userId, role: "ADMIN" }, skipDuplicates: true });
+    const account = profile(await clerkClient.users.getUser(userId));
+    if (account.status !== "ACTIVE") throw new Error("Inactive Clerk account");
+    if (!await db.user.findUnique({ where: { clerkUserId: userId }, select: { id: true } })) {
+      await profiles(db).save(account);
+    }
+    await roles.grant(userId);
     console.log("Admin role granted");
   } else {
-    await db.userRole.deleteMany({ where: { userId, role: "ADMIN" } });
+    await roles.revoke(userId);
     console.log("Admin role revoked");
   }
 } catch {

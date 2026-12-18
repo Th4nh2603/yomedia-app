@@ -38,6 +38,53 @@ Read [Generated architecture v1](ARCHITECTURE.md) before adding features. Run `p
 | `/admin/reports` | Clerk session and Admin role | Upload activity across accounts |
 | Other web paths | Public | Page not found |
 
+### Admin SFTP manager
+
+Use `/admin/sftp` to manage connections and browse remote directories. All endpoints under
+`/api/admin/sftp/connections` require an authenticated Clerk user with the database ADMIN role.
+The manager only lists remote entries. Deleting a connection removes its configuration and keeps audit events.
+
+1. Run `pnpm --filter ./apps/api db:generate` and `pnpm db:migrate` against the intended database.
+2. The API automatically lists **YoMedia Default (ENV)** when `SFTP_HOST`, `SFTP_USERNAME`,
+   `SFTP_DIRECTORY`, `SFTP_HOST_FINGERPRINT` and exactly one of `SFTP_PASSWORD` or
+   `SFTP_PRIVATE_KEY_PATH` are configured. It honors `SFTP_PORT` and `SFTP_ED25519_ONLY`.
+   Set `SFTP_MANAGER_ROOT` to the absolute directory admins may browse. It defaults to
+   `SFTP_DIRECTORY`. Choosing a folder in the manager only changes the current view.
+   Upload storage continues using `SFTP_DIRECTORY`. The connection's test status resets
+   on API restart. The following manager settings apply only to additional connections.
+   Configure `apps/api/.env` using the SFTP_MANAGER settings in `.env.example`.
+   Generate an independent 32-byte random key for `SFTP_MANAGER_KEY_V1_HEX` (64 hex characters).
+   Keep it in secret storage and retain older key versions when rotating. Losing a key makes its credentials unreadable.
+3. Set `SFTP_MANAGER_ALLOWED_HOSTS` to trusted, operator-controlled hostnames or IPv4 addresses separated by commas.
+   Set `SFTP_MANAGER_ALLOWED_PORTS` to the allowed port numbers. An empty host list denies all user-entered destinations.
+   Restart the API after changes.
+4. Use a read-only SFTP account confined on the server to its intended directory. Enter the absolute path as
+   seen by that account, without a trailing slash except for `/`. Verify the SHA256 host fingerprint independently.
+   Use a password or an unencrypted SSH private key. Test the connection and save it.
+
+The page shows the last explicit test of each saved connection. Each browse or test opens a fresh SSH session.
+The upload storage configuration and GitHub deployment secrets are independent.
+
+### Clerk profiles
+
+After applying migrations, run `pnpm --filter ./apps/api db:generate` and
+`pnpm --filter ./apps/api build`, then `pnpm --filter ./apps/api users:sync`.
+On Windows, stop processes holding the Prisma engine DLL before regenerating the client.
+The sync command reads all current Clerk users and can be rerun after an interruption.
+It matches by Clerk ID only and leaves legacy local users, passwords and role grants untouched.
+It does not infer deletions from missing records.
+
+Signed-in visits to `/api/session/role` or `/auth/me` refresh the current profile in the background
+at most once every five minutes per session per API process after a successful refresh.
+For event updates, configure a Clerk webhook to the public HTTPS API path
+`/api/webhooks/clerk` for `user.created`, `user.updated`, `session.created` and `user.deleted`.
+Set `CLERK_WEBHOOK_SIGNING_SECRET` in the API environment and restart the server.
+Without that secret the endpoint returns 503. A verified deletion clears profile details
+and retains the Clerk ID with DELETED status. User.role defaults to USER. Admin access
+requires both ADMIN and ACTIVE on the matching Clerk profile. Profile sync preserves roles.
+Before migrating older installations, sync all existing admin accounts using the profile
+sync release. Migration stops if a role has no matching Clerk profile.
+
 ### Activity administration
 
 Apply the database migrations with `pnpm db:migrate` before starting the updated API.
