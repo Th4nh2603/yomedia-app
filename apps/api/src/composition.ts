@@ -1,3 +1,6 @@
+import { createBanners } from "./modules/banners/application/service.js";
+import { bannerRepository } from "./modules/banners/infrastructure/repository.js";
+import { bannerStorage } from "./modules/banners/infrastructure/storage.js";
 import { userRoles } from "./modules/users/infrastructure/roles.js";
 import { clerkClient } from "@clerk/express";
 import { createUserSync } from "./modules/users/application/sync.js";
@@ -10,7 +13,7 @@ import { createDatabase } from "./db/index.js";
 import { createHealthService } from "./modules/health/index.js";
 import { randomUUID } from "node:crypto";
 import { extname } from "node:path";
-import { createUploadService } from "./modules/uploads/application/service.js";
+import { createUploadService, ScanRejected } from "./modules/uploads/application/service.js";
 import { createUploadRepository } from "./modules/uploads/infrastructure/repository.js";
 import { createUploadActivityRepository } from "./modules/upload-activity/infrastructure/repository.js";
 import { withUploadLock } from "./modules/uploads/infrastructure/lock.js";
@@ -32,6 +35,26 @@ export const createDependencies = () => {
   const { isAdmin } = userRoles(database.db);
   const sftp = createSftpService(sftpRepository(database.db), sftpClient, randomUUID, environmentConnection(process.env));
   const users = createUserSync(profiles(database.db), id => clerkClient.users.getUser(id));
-  return { config, health: createHealthService(), closeDatabase: database.closeDatabase, uploads, uploadActivity, isAdmin, sftp, users, bootstrap: async () => {} };
+  const activeUser = async (clerkUserId: string) => Boolean(await database.db.user.findFirst({
+    where: { clerkUserId, status: "ACTIVE" }, select: { id: true }
+  }));
+  const banners = createBanners({
+    repo: bannerRepository(database.db), storage: bannerStorage(), uuid: randomUUID, lock: withUploadLock,
+    server: sftp.get, upload: sftp.upload,
+    async scan(bytes) {
+      try { await scan(bytes); return true; }
+      catch (error) { if (error instanceof ScanRejected) return false; throw error; }
+    }
+  });
+  let timer: NodeJS.Timeout | undefined;
+  const cleanup = () => void banners.cleanup().catch(() => console.warn("Banner cleanup unavailable"));
+  return { config, health: createHealthService(), uploads, uploadActivity, isAdmin, sftp, users, activeUser, banners,
+    async bootstrap() {
+      cleanup();
+      timer = setInterval(cleanup, 60000);
+      timer.unref();
+    },
+    closeDatabase() { clearInterval(timer); return database.closeDatabase(); }
+  };
 };
 export type Dependencies = ReturnType<typeof createDependencies>;

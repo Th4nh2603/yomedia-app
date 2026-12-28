@@ -1,3 +1,4 @@
+import { registerBanners } from "./modules/banners/http/routes.js";
 import { clerkMiddleware } from "@clerk/express";
 import { registerSessionSync, registerUserWebhook } from "./modules/users/http/routes.js";
 import { registerSftpRoutes } from "./modules/sftp/http/routes.js";
@@ -13,7 +14,7 @@ import { registerUploadActivityRoutes } from "./modules/upload-activity/http/rou
 export const buildApp = (dependencies = createDependencies()) => {
   const app = express();
   app.use(helmet());
-  app.use(cors({ origin: dependencies.config.webOrigin, credentials: true }));
+  app.use(cors({ origin: dependencies.config.webOrigins, credentials: true }));
   registerUserWebhook(app, dependencies.users);
   app.use(express.json());
   registerHealthRoutes(app, dependencies.health);
@@ -21,6 +22,7 @@ export const buildApp = (dependencies = createDependencies()) => {
   registerSessionSync(app, dependencies.users);
   registerAuthRoutes(app);
   registerSftpRoutes(app, dependencies.sftp, dependencies.isAdmin);
+  registerBanners(app, dependencies.banners, dependencies.isAdmin, dependencies.activeUser);
   registerUploadRoutes(app, dependencies.uploads);
   registerUploadActivityRoutes(app, dependencies.uploadActivity, dependencies.isAdmin);
   app.use((_error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {

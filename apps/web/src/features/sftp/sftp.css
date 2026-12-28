@@ -13,16 +13,58 @@
 .sftp .wide { grid-column:1/-1; }
 .sftp input:not([type=checkbox]), .sftp select, .sftp textarea { display:block; width:100%; background:#0b1421; border:1px solid #43526b; border-radius:8px; padding:10px; margin-top:6px; }
 .sftp .scroll { overflow:auto; }
-.sftp .folder-list { display:grid; gap:8px; margin:16px 0; max-height:42vh; overflow:auto; grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr)); }
-.sftp .folder-list button { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; padding:14px; text-align:left; }
-.sftp .folder-list svg { color:#af9cff; }
-[data-theme=light] .sftp .folder-list svg { color:inherit; }
+.sftp section.sftp-dragging { outline:2px dashed #9283e8; outline-offset:-3px; background:color-mix(in srgb,#9283e8 10%,var(--ws-panel)); }
+.sftp .sftp-drop-hint { position:sticky; top:12px; z-index:1; pointer-events:none; height:0; text-align:center; }
+.sftp .sftp-drop-hint span { display:inline-block; padding:8px 14px; border-radius:8px; background:#5945c8; color:white; }
 .sftp table { width:100%; text-align:left; }
+.sftp .sftp-folder { color:#fbbf24; }
+[data-theme=light] .sftp .sftp-folder { color:#a16207; }
 .sftp th,.sftp td { padding:10px; white-space:nowrap; border-bottom:1px solid var(--ws-border); }
 .sftp td button,.sftp nav button { background:transparent; color:#b9afff; }
+.sftp .scroll tbody tr { height:56px; }
+.sftp .scroll td:first-child button { margin:0; padding-inline:0; min-height:36px; text-align:left; }
+.sftp nav[aria-label="Đường dẫn SFTP"] button:first-child { margin-inline-start:0; padding-inline-start:10px; }
 [data-theme=light] .sftp button { background:#eeeafb; color:#493389; }
 [data-theme=light] .sftp button.primary,
 [data-theme=light] .sftp button:hover:enabled { background:#5945c8; color:white; }
 [data-theme=light] .sftp :is(input:not([type=checkbox]),select,textarea) { background:white; color:var(--ws-text); border-color:#adbbd2; }
 [data-theme=light] .sftp [role=alert] { color:#a12929; }
 [data-theme=light] .sftp [role=status] { color:#116957; }
+.sftp .source-editor {
+  --frame:#23334b; --edge:#7086a5; --ink:#f8fbff; --sub:#d3e1f6;
+  --code:#0b1422; --action:#374d6b; --focus:#b9acff; --path:#b9ddff;
+  color-scheme:dark;
+  width:min(1080px,96vw); margin:auto; padding:0; max-height:95dvh;
+  background:var(--frame); color:var(--ink); border:1px solid var(--edge);
+  border-radius:16px; box-shadow:0 24px 80px #0009;
+}
+[data-theme=light] .sftp .source-editor {
+  --frame:#eef3fc; --edge:#788daa; --ink:#101d35; --sub:#344865;
+  --code:#fff; --action:#e1e9fa; --focus:#573cc4; --path:#214b85;
+  color-scheme:light;
+}
+.source-editor::backdrop { background:#020713c9; backdrop-filter:blur(3px); }
+.source-layout { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(180px,1fr) auto; height:min(820px,90dvh); padding:20px; gap:16px; }
+.sftp .source-layout header,.source-layout footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:0; }
+.source-layout header div { flex:1; min-width:0; overflow-wrap:anywhere; }
+.source-layout h2 { margin:0; color:var(--ink); font-size:20px; }
+.sftp .source-layout small { display:block; margin:5px 0 0; color:var(--path); font:13px/1.5 Consolas,monospace; }
+.source-layout footer { color:var(--sub); font-size:14px; }
+.source-info { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.source-info strong { padding:4px 10px; border-radius:6px; font-size:13px; background:#cce5ff; color:#143d70; }
+.source-info strong[data-mode=editing] { background:#adf1df; color:#074d42; }
+.source-info strong[data-mode=dirty] { background:#ffe0a1; color:#673801; }
+.sftp .source-editor .source-layout textarea {
+  height:100%; margin:0; padding:16px; min-width:0; resize:none; box-sizing:border-box;
+  font:15px/1.6 Consolas,monospace; tab-size:2; color:var(--ink); background:var(--code);
+  border:1px solid var(--edge); caret-color:var(--focus); scrollbar-color:var(--edge) var(--code);
+}
+.source-layout textarea::selection { color:white; background:#4744af; }
+.source-layout textarea:focus,.source-layout button:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.sftp .source-editor button { background:var(--action); border:1px solid var(--edge); color:var(--ink); padding:8px 15px; font-weight:600; }
+.sftp .source-editor button.primary { background:#6140ce; border-color:#b9acff; color:white; }
+.sftp .source-editor button:hover:enabled { background:#5035ad; color:white; border-color:#c9bdff; }
+@media(max-width:600px) {
+  .source-layout { padding:10px; gap:8px; }
+  .sftp .source-editor .source-layout textarea { font-size:16px; padding:10px; }
+}

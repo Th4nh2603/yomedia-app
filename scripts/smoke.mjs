@@ -12,7 +12,7 @@ async function check(origin, route, expectedStatus) {
   return response;
 }
 
-for (const route of ["/", "/uploads", "/sign-in/smoke", "/not-a-page"]) {
+for (const route of ["/", "/banner", "/sign-in/smoke", "/not-a-page"]) {
   const response = await check(webOrigin, route, 200);
   assert.match(await response.text(), /id="root"/, route);
 }

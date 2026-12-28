@@ -20,7 +20,7 @@ export const UploadActivitySchema = z.discriminatedUnion("action", [
   batch.extend({
     action: z.literal("download"),
     status: z.literal("requested"),
-    output: z.enum(["javascript", "zip", "base64", "video"]),
+    output: z.enum(["javascript", "zip", "files", "html", "base64", "video"]),
   }).strict(),
 ]);
 

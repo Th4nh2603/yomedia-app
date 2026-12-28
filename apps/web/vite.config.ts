@@ -15,6 +15,7 @@ const [year, month, day] = releaseDate.split("-");
 const webVersion = `${major}.${minor}.${month}${day}${year}`;
 
 export default defineConfig({
+  optimizeDeps: { include: ["mediabunny", "@mediabunny/aac-encoder"] },
   define: { __WEB_VERSION__: JSON.stringify(webVersion) },
   plugins: [
     framework(),

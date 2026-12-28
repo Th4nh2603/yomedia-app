@@ -8,6 +8,8 @@ import { Table } from "../../components/ui/Table";
 import { request } from "../../shared/api/http";
 import { reportColumns } from "./reportColumns";
 import { reportsStyles } from "./reportsStyles";
+import { useSearchParams } from "react-router";
+import { AdminLog } from "./AdminLog";
 
 type AdminActivityPage = {
   rows: (UploadActivityRow & { ownerLabel: string | null })[];
@@ -15,6 +17,21 @@ type AdminActivityPage = {
 };
 
 export function AdminReports() {
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab");
+  const active = tab === "reviews" || tab === "sftp" ? tab : "banner";
+  return <div className={reportsStyles.reportsPage}>
+    <PageHeading title="System Activity" description="Theo dõi hoạt động xử lý file, duyệt banner và thao tác SFTP." />
+    <nav aria-label="Nhóm hoạt động" className={reportsStyles.reportsPeriods + " my-5 w-fit max-w-full flex-wrap"}>
+      {Object.entries({ banner: "Banner File", reviews: "Lịch sử duyệt", sftp: "SFTP" }).map(([id, label]) =>
+        <Button key={id} aria-pressed={active === id} variant={active === id ? "primary" : "ghost"}
+          onClick={() => setParams(id === "banner" ? {} : { tab: id })}>{label}</Button>)}
+    </nav>
+    {active === "banner" ? <BannerActivity /> : <AdminLog key={active} tab={active} />}
+  </div>;
+}
+
+function BannerActivity() {
   const { getToken } = useAuth();
   const [query, setQuery] = useState({ ownerId: "", page: 1 });
   const [result, setResult] = useState<AdminActivityPage>();
@@ -47,8 +64,7 @@ export function AdminReports() {
   }
 
   const labels = new Map(result?.rows.map(row => [row.id, row.ownerLabel]));
-  return <div className={reportsStyles.reportsPage}>
-    <PageHeading title="System Activity" description="Review file activity across all workspace accounts." />
+  return <>
     <form className={reportsStyles.reportsToolbar} onSubmit={event => {
       event.preventDefault();
       const ownerId = String(new FormData(event.currentTarget).get("ownerId") ?? "").trim();
@@ -73,5 +89,5 @@ export function AdminReports() {
         <Button disabled={!result.hasNext} onClick={() => showPage(query.ownerId, query.page + 1)}>Trang sau</Button>
       </nav>
     </>}
-  </div>;
+  </>;
 }

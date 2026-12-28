@@ -1,6 +1,6 @@
 import { parse } from "acorn";
 import { ancestor } from "acorn-walk";
-import { imageExtension, localAssetName } from "./localAssetName";
+import { imageExtension, localAssetName } from "./localAssetName.ts";
 
 const sdkUrls = new Map([
   ["components/sdk/anwidget.js", "https://media.yomedia.vn/yomedia/js/banner/sdk/anwidget.js"],
@@ -44,7 +44,8 @@ export function embedImages(source: string, images: ReadonlyMap<string, string>,
       const image = localAssetName(node.value);
       if (!image) return;
       if (imageExtension.test(image)) imageNames.add(image);
-      const videoUrl = videos?.get(image);
+      const videoUrl = videos?.get(image) ?? (/^(?:\.\/)?videos\/tvc\.mp4$/.test(path)
+        ? "tvc.mp4" + node.value.slice(path.length) : undefined);
       if (videoUrl) {
         videoReplacements.push({ start: node.start, end: node.end, value: JSON.stringify(videoUrl) });
         return;

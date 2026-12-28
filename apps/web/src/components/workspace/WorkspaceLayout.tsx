@@ -12,6 +12,7 @@ const iconPaths: Record<string, ReactNode> = {
   server: <><rect x="3" y="3" width="18" height="7" rx="2" /><rect x="3" y="14" width="18" height="7" rx="2" /><path d="M7 6.5h1M7 17.5h1" /></>,
   home: <><path d="m3 10 9-7 9 7v10H3Z" /><path d="M9 20v-7h6v7" /></>,
   chart: <><rect x="4" y="12" width="3" height="8" rx="1" /><rect x="10" y="4" width="3" height="16" rx="1" /><rect x="16" y="8" width="3" height="12" rx="1" /></>,
+  folder: <path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="currentColor" fillOpacity=".2" />,
   project: <><rect x="4" y="6" width="16" height="15" rx="3" /><path d="M8 3v6m8-6v6M8 14l3 3 5-6" /></>,
   check: <><rect x="4" y="5" width="16" height="16" rx="3" /><path d="M8 3v4m8-4v4M8 13l3 3 5-5" /></>,
   team: <><circle cx="10" cy="8" r="3" /><path d="M3 20v-2a7 7 0 0 1 14 0v2Zm14-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5" /></>,

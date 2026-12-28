@@ -29,6 +29,21 @@ enum UserStatus {
   DELETED
 }
 
+model BannerBatch {
+  id        String   @id
+  ownerId   String
+  clientId  String
+  status    String
+  data      Json
+  cleanup   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([ownerId, clientId])
+  @@index([status, createdAt])
+  @@index([ownerId, createdAt])
+}
+
 model UploadAccess {
   userId String @id
 }

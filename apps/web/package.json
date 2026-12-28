@@ -5,17 +5,20 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "test": "node --experimental-strip-types --test tests/video.test.mjs tests/bannerDownload.test.mjs",
     "typecheck": "tsc -b",
     "preview": "vite preview"
   },
   "dependencies": {
     "@clerk/react": "^6.16.1",
+    "@mediabunny/aac-encoder": "1.66.8",
     "@yomedia-app/shared": "workspace:*",
     "acorn": "^8.19.0",
     "acorn-walk": "^8.3.5",
     "diff": "^9.0.0",
     "dropzone": "^6.3.5",
     "fflate": "^0.8.4",
+    "mediabunny": "^1.66.8",
     "parse5": "^8.1.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

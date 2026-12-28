@@ -1,3 +1,4 @@
+import { canUseWebCodecs, readVideoSettings } from "../../videoPreferences";
 import { PageHeading } from "../../components/workspace/PageHeading";
 import { Button } from "../../components/ui/Button";
 import { Alert } from "../../components/ui/Alert";
@@ -5,12 +6,15 @@ import { NotificationPopup } from "../../components/ui/NotificationPopup";
 import { LoadingScreen } from "../../components/ui/LoadingScreen";
 import Dropzone, { type DropzoneFile } from "dropzone";
 import { diffLines } from "diff";
-import { strToU8, zipSync } from "fflate";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { uploadStyles } from "./uploadStyles";
+import { fileSizeError, otherLimitMiB, videoExtension, videoLimitMB } from "./fileSize";
 import { imageExtension } from "./localAssetName";
 import uploadSuccessIcon from "./upload-success.png";
+import { bannerDownload, bannerFiles, bannerZip } from "./bannerDownload";
+import { useAuth } from "@clerk/react";
+import { enqueueBanner, LocalSyncStatus } from "../banner-review";
 import { useRecordUploadActivity } from "../upload-activity";
 import type { UploadActivity } from "@yomedia-app/shared";
 
@@ -33,7 +37,7 @@ type ProcessedVideo = { id: number; name: string; blob: Blob };
 type ScriptBatch = {
   selection: LocalFile[];
   outputs: ProcessedSource[];
-  unchangedScripts: string[];
+  unchangedScripts: { name: string; source: string }[];
   previews: (ProcessedSource & { previewDocument: string })[];
   videos: ProcessedVideo[];
   videoErrors: { id: number; message: string }[];
@@ -41,9 +45,6 @@ type ScriptBatch = {
   imageSummary?: { succeeded: number; failed: number; missing?: string[]; extra?: string[] };
 };
 
-const maxFileSizeMiB = 25;
-const videoCompressionThresholdBytes = 4_000_000;
-const videoExtension = /\.(mp4|webm|mov)$/i;
 const allowedExtensions = [".png", ".img", ".html", ".js", ".mp4", ".webm", ".mov"];
 const formatLabel = allowedExtensions.join(", ");
 
@@ -227,6 +228,9 @@ function FilePreviewDialog({ file, onClose }: { file: File | ProcessedSource | P
 
 export function UploadWorkspace() {
   const recordActivity = useRecordUploadActivity();
+  const { userId } = useAuth();
+  const [queueError, setQueueError] = useState("");
+  const recordFileSelection = useEffectEvent(recordActivity);
   const [files, setFiles] = useState<LocalFile[]>([]);
   const [previewId, setPreviewId] = useState<number>();
   const [embeddedPreviewId, setEmbeddedPreviewId] = useState<number>();
@@ -234,9 +238,11 @@ export function UploadWorkspace() {
   const [errors, setErrors] = useState<string[]>([]);
   const [processingFiles, setProcessingFiles] = useState(false);
   const [processingStage, setProcessingStage] = useState<ProcessingStage>();
+  const [videoProgress, setVideoProgress] = useState("");
+  const [videoSettings] = useState(readVideoSettings);
   const [notification, setNotification] = useState<keyof typeof processingNotifications>();
-  const [downloading, setDownloading] = useState(false);
   const [downloadFailed, setDownloadFailed] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const converting = processingStage !== undefined;
   const [uploadSession, setUploadSession] = useState(0);
   const [results, setResults] = useState<Map<number, ImageResult>>(() => new Map());
@@ -260,70 +266,32 @@ export function UploadWorkspace() {
     const result = results.get(id);
     return result && "error" in result ? [{ id, name: file.name, error: result.error }] : [];
   });
-  const downloadable = images.flatMap(({ id, file }) => {
-    const result = results.get(id);
-    return result && "base64" in result ? [{ name: file.name, base64: result.base64 }] : [];
-  });
+  const download = useMemo(() => currentBatch && bannerDownload(currentBatch), [currentBatch]);
+  const count = download ? download.sources.length + download.videos.length : 0;
 
-  const processedFileCount = currentBatch
-    ? currentBatch.outputs.length + currentBatch.previews.length + currentBatch.videos.length
-    : 0;
-
-  async function downloadResults() {
+  async function downloadAll() {
+    if (!download || !count || downloading) return;
     setDownloadFailed(false);
-    if (currentBatch && processedFileCount > 0) {
-      const { outputs, previews, videos: processedVideos } = currentBatch;
-      if (processedFileCount === 1 && outputs.length === 1) {
-        const [script] = outputs;
-        downloadFile(script.name, script.source, "text/javascript;charset=utf-8");
-        recordActivity({ action: "download", status: "requested", fileTypes: ["javascript"], fileCount: 1, output: "javascript" });
-        return;
-      }
-      if (processedFileCount === 1 && processedVideos.length === 1) {
-        const [video] = processedVideos;
+    setDownloading(true);
+    try {
+      if (count === 1) {
+        const [video] = download.videos;
         downloadFile(video.name, video.blob, video.blob.type);
         recordActivity({ action: "download", status: "requested", fileTypes: ["video"], fileCount: 1, output: "video" });
         return;
       }
-      setDownloading(true);
-      try {
-        const entries = new Map<string, Uint8Array>();
-        const usedNames = new Set<string>();
-        const addEntry = (filename: string, content: Uint8Array) => {
-          const safeName = filename.replace(/[\\/]/g, "_");
-          let name = safeName;
-          let suffix = 2;
-          while (usedNames.has(name.toLowerCase())) name = `${suffix++}-${safeName}`;
-          usedNames.add(name.toLowerCase());
-          entries.set(name, content);
-        };
-        for (const { name, source } of outputs) addEntry(name, strToU8(source));
-        for (const { name, source } of previews) addEntry(name, strToU8(source));
-        for (const { name, blob } of processedVideos) addEntry(name, new Uint8Array(await blob.arrayBuffer()));
-        const fileTypes: UploadActivity["fileTypes"] = [];
-        if (outputs.length) fileTypes.push("javascript");
-        if (previews.length) fileTypes.push("html");
-        if (processedVideos.length) fileTypes.push("video");
-        downloadFile("ket-qua-xu-ly.zip", zipSync(Object.fromEntries(entries), { level: 0 }).slice().buffer, "application/zip");
-        recordActivity({ action: "download", status: "requested", fileTypes, fileCount: processedFileCount, output: "zip" });
-      } catch {
-        setDownloadFailed(true);
-      } finally {
-        setDownloading(false);
-      }
-      return;
+      const archive = await bannerZip(download);
+      downloadFile("ket-qua-xu-ly.zip", archive.slice().buffer, "application/zip");
+      const fileTypes: UploadActivity["fileTypes"] = [];
+      if (download.sources.length) fileTypes.push("html", "javascript");
+      if (download.videos.length) fileTypes.push("video");
+      recordActivity({ action: "download", status: "requested", fileTypes, fileCount: count, output: "zip" });
+    } catch {
+      setDownloadFailed(true);
+    } finally {
+      setDownloading(false);
     }
-    if (downloadable.length === 1) {
-      const [{ name, base64 }] = downloadable;
-      downloadFile(`${name}.base64.txt`, base64);
-    } else if (downloadable.length > 1) {
-      const content = downloadable.map(({ name, base64 }) => `${name}\n${base64}`).join("\n\n");
-      downloadFile("images.base64.txt", content);
-    }
-    if (downloadable.length) recordActivity({ action: "download", status: "requested", fileTypes: ["image"],
-      fileCount: downloadable.length, output: "base64" });
   }
-
   async function submitImages() {
     if (conversion.current) return;
     const controller = new AbortController();
@@ -387,7 +355,7 @@ export function UploadWorkspace() {
           scannedSources++;
           if (htmlFiles.length && !duplicateScripts.has(file.name)) previewScripts.set(file.name, embedded.source);
           if (embedded.source === source) {
-            batch.unchangedScripts.push(file.name);
+            batch.unchangedScripts.push({ name: file.name, source });
             continue;
           }
           const lines = source.split(/\r\n|\n|\r/);
@@ -416,11 +384,21 @@ export function UploadWorkspace() {
           try {
             let blob: Blob = file;
             let name = file.name;
-            if (file.size >= videoCompressionThresholdBytes) {
+            if (videoSettings.always || file.size >= videoSettings.maxMB * 1_000_000) {
+              setVideoProgress(file.name);
               const { compressVideo } = await import("./compressVideo");
-              blob = await compressVideo(file, controller.signal);
+              blob = await compressVideo(file, controller.signal, videoSettings,
+                label => setVideoProgress(`${file.name} · ${label}`));
               const extension = blob.type === "video/mp4" ? "mp4" : "webm";
-              name = file.name.replace(videoExtension, `-640x360.${extension}`);
+              name = scripts.length && file.name === "tvc.mp4"
+                ? `tvc.${extension}`
+                : file.name.replace(videoExtension, `-${videoSettings.resolution}.${extension}`);
+              if (embedImages && file.name === "tvc.mp4" && extension === "webm" && !duplicateVideos.has(file.name)) {
+                const renamed = new Map([[file.name, name]]);
+                for (const script of batch.outputs) {
+                  script.source = embedImages(script.source, new Map(), renamed).source;
+                }
+              }
             }
             batch.videos.push({ id, name, blob });
             if (htmlFiles.length && !duplicateVideos.has(file.name)) {
@@ -481,6 +459,11 @@ export function UploadWorkspace() {
       status = hasSuccess ? (hasIssues ? "partial" : "success") : "failed";
       setResults(nextResults);
       setScriptBatch(batch);
+      setQueueError("");
+      const plan = bannerDownload(batch);
+      if (userId && plan.sources.length) {
+        setQueueError(await enqueueBanner(userId, bannerFiles(plan)));
+      }
     } catch {
       status = "failed";
     } finally {
@@ -507,32 +490,48 @@ export function UploadWorkspace() {
     setErrors([]);
     setResults(new Map());
     setScriptBatch(undefined);
+    setQueueError("");
     setUploadSession(session => session + 1);
   }
+
+  useEffect(() => {
+    if (!converting) return;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [converting]);
 
   useEffect(() => {
     if (!dropArea.current || !picker.current) return;
     let active = true;
     const instance = new Dropzone(dropArea.current, {
-      url: "/uploads",
+      url: "/banner",
       autoQueue: false,
       autoProcessQueue: false,
       clickable: picker.current,
       disablePreviews: true,
       createImageThumbnails: false,
       acceptedFiles: allowedExtensions.join(","),
-      maxFilesize: maxFileSizeMiB,
+      // Dropzone's single size cap runs before accept. Apply per-format limits below.
+      maxFilesize: 0,
       dictInvalidFileType: `Chỉ hỗ trợ ${formatLabel}.`,
-      dictFileTooBig: `File vượt quá ${maxFileSizeMiB} MiB.`,
       accept(file, done) {
         if (!active) return;
         if (file.size === 0) {
           done("File phải có nội dung.");
           return;
         }
+        const sizeError = fileSizeError(file);
+        if (sizeError) {
+          done(sizeError);
+          return;
+        }
         const entry = { id: nextFileId.current++, file };
         setFiles(current => [...current, entry]);
-        recordActivity({ action: "add", status: "accepted", fileCount: 1, fileTypes: [activityFileType(file)] });
+        recordFileSelection({ action: "add", status: "accepted", fileCount: 1, fileTypes: [activityFileType(file)] });
         done();
       },
     });
@@ -545,9 +544,9 @@ export function UploadWorkspace() {
     instance.on("error", (file: DropzoneFile, message: string) => {
       if (!active) return;
       const extension = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
-      const reason = file.size === 0 ? "empty" : file.size > maxFileSizeMiB * 1024 * 1024 ? "too_large"
+      const reason = file.size === 0 ? "empty" : fileSizeError(file) ? "too_large"
         : !allowedExtensions.includes(extension) ? "unsupported" : "invalid";
-      recordActivity({ action: "add", status: "rejected", fileCount: 1, fileTypes: [activityFileType(file)], reason });
+      recordFileSelection({ action: "add", status: "rejected", fileCount: 1, fileTypes: [activityFileType(file)], reason });
       setNotification(undefined);
       setErrors(current => [...current, `${file.name} — ${message}`]);
       instance.removeFile(file);
@@ -559,7 +558,7 @@ export function UploadWorkspace() {
       dropzone.current = null;
       instance.destroy();
     };
-  }, [uploadSession, recordActivity]);
+  }, [uploadSession]);
 
   return <div className={uploadStyles.uploadsPage}>
     {errors.length > 0 ? (
@@ -569,8 +568,10 @@ export function UploadWorkspace() {
         </ul>
       </NotificationPopup>
     ) : notification && <NotificationPopup {...processingNotifications[notification]} onClose={() => setNotification(undefined)} />}
-    {processingStage && <LoadingScreen title="Đang xử lý file" message={processingLabels[processingStage]} onCancel={cancelUploads} />}
-    <PageHeading title="Upload Files" description="Select or drop files to simulate uploads in your browser." />
+    {processingStage && <LoadingScreen title="Đang xử lý file" message={processingStage === "videos" && videoProgress ? videoProgress : processingLabels[processingStage]} onCancel={cancelUploads} />}
+    <PageHeading title="Banner File" description="Sau khi xử lý, HTML, JS và video sẽ tự động gửi cho Admin duyệt." />
+    <LocalSyncStatus />
+    {queueError && <Alert variant="warning" title={queueError} />}
 
     <section ref={dropArea} className={uploadStyles.uploadsDrop} aria-label="Thêm file">
       <button ref={picker} type="button" className={uploadStyles.uploadsPicker}
@@ -580,7 +581,7 @@ export function UploadWorkspace() {
         {processingFiles ? <span className={uploadStyles.uploadsSpinner} /> : "↑"}
       </span>
       <h2>Kéo thả hoặc bấm để chọn file</h2>
-      <p id="uploads-formats">{formatLabel} · Tối đa {maxFileSizeMiB} MiB mỗi file</p>
+      <p id="uploads-formats">{formatLabel}<br />Video dưới {videoLimitMB} MB · File khác tối đa {otherLimitMiB} MiB</p>
       </div>
       <p role="status" className={uploadStyles.uploadsProcessing}>{processingFiles ? "Đang kiểm tra file…" : ""}</p>
       {files.length > 0 && <ul className={uploadStyles.uploadsPreviews} aria-label="File đã chọn">
@@ -590,6 +591,12 @@ export function UploadWorkspace() {
         }} />)}
       </ul>}
     </section>
+    {videos.length > 0 && <div className="my-4 space-y-2">
+      <p>{canUseWebCodecs() ? "Mediabunny" : "MediaRecorder"} · {videoSettings.resolution} · {videoSettings.fps} FPS · {videoSettings.auto ? "Auto bitrate" : videoSettings.videoKbps + " kbps"} · {videoSettings.always ? "Nén mọi video" : "Nén từ " + videoSettings.maxMB + " MB"}</p>
+      {!canUseWebCodecs() && <Alert variant="warning" title="Chế độ tương thích">
+        Dùng HTTPS hoặc localhost trên trình duyệt hỗ trợ WebCodecs để xuất MP4 với FPS cố định.
+      </Alert>}
+    </div>}
     {previewFile && <FilePreviewDialog key={previewId} file={previewFile} onClose={() => setPreviewId(undefined)} />}
     {embeddedPreview && <FilePreviewDialog key={`embedded-${embeddedPreview.id}`} file={embeddedPreview}
       onClose={() => setEmbeddedPreviewId(undefined)} />}
@@ -597,12 +604,14 @@ export function UploadWorkspace() {
       <Button variant="primary" disabled={converting || processingFiles || !canSubmit}
         onClick={() => void submitImages()}>{converting ? "Đang chuyển đổi…" : "Xử lý file"}</Button>
       <Button type="button" className="uploads-cancel" onClick={cancelUploads}>Hủy</Button>
-      <Button type="button" className="uploads-download" disabled={converting || downloading || (processedFileCount === 0 && downloadable.length === 0)}
-        onClick={() => void downloadResults()}>{downloading ? "Đang tạo file ZIP…" : "Tải kết quả"}</Button>
+      <Button type="button" className="uploads-download" disabled={converting || downloading || !count}
+        onClick={() => void downloadAll()}>{downloading ? "Đang tạo file…" : "Download"}</Button>
       <Link to="/reports">Xem lịch sử</Link>
       {!canSubmit && <span>Chọn ảnh, file HTML, file JS hoặc video để xử lý.</span>}
     </div>}
-    {downloadFailed && <Alert variant="error" title="Không thể tạo file ZIP. Vui lòng thử lại." />}
+    {download && !converting && !download.sources.length && (scripts.length > 0 || htmlFiles.length > 0 || !count) &&
+      <Alert title={count ? "Chỉ tải video. Chọn một cặp HTML và JS để tải kèm banner." : "Chọn một cặp HTML và JS hoặc video để tải kết quả."} />}
+    {downloadFailed && <Alert variant="error" title="Không thể tải một số file. Vui lòng thử lại." />}
     {currentBatch && <section className={`${uploadStyles.uploadsResults} empty:hidden`} aria-label="Kết quả xử lý file">
       {imageSummary && <Alert title="Kết quả xử lý ảnh" variant={imageSummary.failed || imageSummary.missing?.length ? "warning" : "info"}>
         <ul className="m-0 list-none space-y-1 p-0">
@@ -616,7 +625,7 @@ export function UploadWorkspace() {
       </Alert>}
       {currentBatch.outputs.length > 0 && <Alert title={`Đã cập nhật ${currentBatch.outputs.length} file JS.`} />}
       {currentBatch.unchangedScripts.length > 0 && <Alert title={`${currentBatch.unchangedScripts.length} file JS không cần chỉnh sửa.`}>
-        {currentBatch.unchangedScripts.join(", ")}
+        {currentBatch.unchangedScripts.map(file => file.name).join(", ")}
       </Alert>}
       {currentBatch.previews.length > 0 && <Alert title={`Đã xử lý ${currentBatch.previews.length} file HTML.`} />}
       {currentBatch.messages.map(({ text, variant }, index) => <Alert key={index} variant={variant}>{text}</Alert>)}
@@ -630,7 +639,7 @@ export function UploadWorkspace() {
           <Button type="button" onClick={() => setEmbeddedPreviewId(id)}>Xem HTML đã xử lý · {name}</Button>
         </li>)}
         {currentBatch.videos.map(({ id, name }) => <li key={id}>
-          <Button type="button" onClick={() => setEmbeddedPreviewId(id)}>Xem video đã xử lý · {name}</Button>
+        <Button type="button" onClick={() => setEmbeddedPreviewId(id)}>Xem video đã xử lý · {name}</Button>
         </li>)}
       </ul>}
       {currentBatch.previews.map(({ id, name, previewDocument }) => <iframe key={id} title={`Xem trước ${name}`}

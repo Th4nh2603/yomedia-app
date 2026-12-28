@@ -1,3 +1,4 @@
+import { VideoSettings } from "./VideoSettings";
 import { UserAvatar, useClerk, useUser } from "@clerk/react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
@@ -60,7 +61,7 @@ export default function Settings() {
       </PageHeading>
       <div className={settingsStyles.settingsLayout}>
         <nav className={settingsStyles.settingsNavigation} aria-label="Settings sections">
-          {["Profile", "Security", "Preferences"].map(label => {
+          {["Profile", "Security", "Preferences", "Video"].map(label => {
             const target = "#settings-" + label.toLowerCase();
             return <Link key={target} to={{ hash: target }} aria-current={hash === target ? "location" : undefined}>
               {label}<span aria-hidden="true">↓</span>
@@ -115,6 +116,7 @@ export default function Settings() {
             {notice && <Alert variant="info" title="Preferences saved" onClose={() => setNotice("")}>{notice}</Alert>}
             {error && <Alert variant="error" title="Unable to save preferences" onClose={() => setError("")}>{error}</Alert>}
           </Card>
+          <VideoSettings />
         </div>
       </div>
     </div>

@@ -146,7 +146,7 @@ export default function Workspace({ page = "dashboard", hasUploads = false }: { 
           ? <a key={label} href={destination} {...link} />
           : <Link key={label} to={destination} {...link} />;
       })}</nav>
-      {hasUploads && <nav aria-label="Files"><Link to="/uploads" onClick={closeMenu}><Icon name="project" /><span>Upload files</span></Link></nav>}
+      {hasUploads && <nav aria-label="Files"><Link to="/banner" onClick={closeMenu}><Icon name="project" /><span>Banner File</span></Link></nav>}
     </>}
     sidebarFooter={<div className={workspaceStyles.wsSidebarNote}><Icon name="spark" /><h3>Your next big idea.</h3><p>A little focus. A fresh perspective. Make it happen here.</p><Link to="/#projects">Explore projects <Icon name="arrow" /></Link></div>}
     toolbar={<>

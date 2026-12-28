@@ -27,22 +27,57 @@ Read [Generated architecture v1](ARCHITECTURE.md) before adding features. Run `p
 2. With Node.js 22, Docker Compose v2 and `ssh-keygen`, run `node scripts/setup-local-storage.mjs` from the root. It starts PostgreSQL, OpenSSH SFTP and ClamAV on loopback, waits for readiness and sets local credentials in `apps/api/.env`. Keep the ignored `.plugincore-storage/` directory and Compose volumes so the client key and host key survive restarts.
 3. Run `pnpm db:migrate` on a fresh database to apply the versioned schema. Baseline any existing database created with `db:push` before applying migrations. Use a direct PostgreSQL connection or a session-mode pooler for the storage advisory lock.
 4. Grant access with `pnpm --filter ./apps/api upload-access grant <clerk-user-id>`. Use `list` or `revoke <clerk-user-id>` with the same command to manage access. Revocation preserves existing data.
-5. Run `pnpm dev`, sign in to the web app, then choose Upload files to open `/uploads`.
+5. Run `pnpm dev`, sign in to the web app, then choose Banner File to open `/banner` (shown as `/#/banner` with HashRouter).
 
 | Web route | Access | Screen |
 | --- | --- | --- |
 | `/` | Clerk session | Workspace and API session check |
 | `/sign-in/*` | Public | Sign-in and Clerk flow steps. Set `VITE_CLERK_SIGN_IN_URL` to change the base path. |
-| `/uploads` | Clerk session and API file access grant | File workspace |
+| `/banner` | Clerk session and API file access grant | File workspace |
 | `/reports`, `/settings` | Clerk session | Midnight Workspace screens when that design is applied |
 | `/admin/reports` | Clerk session and Admin role | Upload activity across accounts |
 | Other web paths | Public | Page not found |
 
+### Browser video compression
+
+Open Banner File over HTTPS or `http://localhost:5173` for Mediabunny and WebCodecs.
+Include the web origin in the API's comma-separated `WEB_ORIGIN` list.
+Settings → Video controls resolution, frame rate, bitrate, audio and output size for this browser.
+By default, MP4, MOV and WebM files below 4 MB pass through unchanged. Larger videos
+under 300 MB are converted to MP4 (H.264, 640×360, 25 fps, AAC stereo 44.1 kHz when audio is present).
+The default targets 900 kbps video and 80 kbps audio, prefers software encoding and requests
+a four-second keyframe interval. Matching constant frame rates retain the source timestamps.
+Browsers without native support for the selected AAC settings load the Mediabunny AAC encoder.
+Use Reset to defaults and Save settings to apply these values over existing browser preferences.
+The encoder makes up to three attempts to stay below the selected size limit.
+On insecure LAN HTTP or without WebCodecs the compatibility recorder can output MP4 or WebM
+with variable frame rate. Video processing runs locally and requires browser codec support.
+
+### Banner review
+
+After processing one HTML and one JS file, Banner File saves the output and up to six accompanying videos to an account-specific IndexedDB queue. Each file must be nonempty and at most 25 MiB. Download remains independent. The queue retries every 30 seconds while the signed-in workspace is open and when connectivity returns. Reopen the same browser profile and account to resume. Clearing site data before synchronization loses pending files.
+
+Run `pnpm --filter ./apps/api db:generate` and `pnpm --filter ./apps/api db:migrate` before deploying the API. Use the existing PostgreSQL session connection for advisory locks and run ClamAV. Set `BANNER_STAGING_DIR` to a persistent private directory shared by all API instances, outside any web or SFTP root. The local default is `.banner-staging` relative to the API working directory. Reserve disk space and configure the proxy to handle multipart uploads and SFTP timeouts. Active users can have up to 30 open batches each. Files stay local until the scanner and server acknowledge the batch.
+
+The SFTP Manager badge counts pending and partial batches. Admins can inspect source text and videos, select the current directory and publish, or confirm rejection inline without entering a reason. Uploads publish HTML last. Partial transfers keep their destination and resume with the remaining files. A server interruption after a remote write can require a fresh overwrite confirmation. Rejection and full publication close the batch before deleting temporary files. The API retries failed deletions on startup and every minute. PostgreSQL retains metadata, actions and decisions. Files already on SFTP are never removed by cleanup.
+
 ### Admin SFTP manager
+
+Open **System Activity → Lịch sử duyệt** to inspect published and rejected batches. Expand a banner to see its files and review events. **System Activity → SFTP** shows connection, directory and file operations, filterable by action and the acting admin's Clerk ID. SFTP Manager retains open and partially published batches.
 
 Use `/admin/sftp` to manage connections and browse remote directories. All endpoints under
 `/api/admin/sftp/connections` require an authenticated Clerk user with the database ADMIN role.
-The manager only lists remote entries. Deleting a connection removes its configuration and keeps audit events.
+Admins can browse remote entries and edit existing UTF-8 .js and .html files up to 1 MiB.
+The manager opens the configured root automatically and lists files and directories together.
+Click a server name to switch connections or a directory name to browse it.
+Admins can drop one or more non-empty files directly on the SFTP listing.
+Uploads go to the open directory, one at a time, with a 25 MiB limit per file.
+The UI asks before replacing a file. Replacements require POSIX rename support.
+Uploads publish the supplied bytes directly, without a malware scan. Use trusted files.
+Open the source, edit and confirm the overwrite. The editor displays plain text.
+Saving compares the original version again before POSIX rename. Concurrent external changes
+in the final check-to-rename interval are still possible. A replacement preserves basic permissions
+but can change ownership and ACLs. Deleting a connection keeps audit events.
 
 1. Run `pnpm --filter ./apps/api db:generate` and `pnpm db:migrate` against the intended database.
 2. The API automatically lists **YoMedia Default (ENV)** when `SFTP_HOST`, `SFTP_USERNAME`,
@@ -58,7 +93,9 @@ The manager only lists remote entries. Deleting a connection removes its configu
 3. Set `SFTP_MANAGER_ALLOWED_HOSTS` to trusted, operator-controlled hostnames or IPv4 addresses separated by commas.
    Set `SFTP_MANAGER_ALLOWED_PORTS` to the allowed port numbers. An empty host list denies all user-entered destinations.
    Restart the API after changes.
-4. Use a read-only SFTP account confined on the server to its intended directory. Enter the absolute path as
+4. Confine the SFTP account on the server to its intended directory. For browsing only, use
+   read-only permissions. Saving requires write access to the containing directory and the
+   OpenSSH POSIX rename extension. Enter the absolute path as
    seen by that account, without a trailing slash except for `/`. Verify the SHA256 host fingerprint independently.
    Use a password or an unencrypted SSH private key. Test the connection and save it.
 

@@ -1,15 +1,48 @@
 import { parse, parseFragment, serialize, type DefaultTreeAdapterTypes } from "parse5";
-import { imageExtension, localAssetName } from "./localAssetName";
+import { parse as parseCss } from "postcss";
+import { imageExtension, localAssetName } from "./localAssetName.ts";
 
 type ParentNode = DefaultTreeAdapterTypes.ParentNode;
 type Element = DefaultTreeAdapterTypes.Element;
 
-const legacyCreateJsUrl = "https://code.createjs.com/1.0.0/createjs.min.js";
+const legacyCreateJsUrls = new Set([
+  "https://code.createjs.com/1.0.0/createjs.min.js",
+  "https://media.yomedia.vn/js/clk/createjs.min.js",
+]);
 const createJsUrl = "https://media.yomedia.vn/yomedia/js/banner/createjs/createjs-2026.min.js";
 const legacyClickScriptUrl = "https://media.yomedia.vn/js/clk/func_click.js";
 const clickScriptUrl = "https://media.yomedia.vn/yomedia/js/banner/click/func_click-2026.js";
 const tailwindScriptUrl = "https://media.yomedia.vn/yomedia/js/banner/style/tailwind.min.js";
 const animationContainerClasses = ["absolute", "m-auto", "inset-x-0"];
+const legacyLayout = new Map([["position", "absolute"], ["margin", "auto"], ["left", "0"], ["right", "0"]]);
+
+function removeLegacyLayout(style: Element) {
+  const text = style.childNodes[0];
+  if (!text || !("value" in text) || !text.value.includes("#animation_container")) return;
+  try {
+    const css = parseCss(text.value);
+    let changed = false;
+    css.each(rule => {
+      if (rule.type !== "rule" || rule.selector !== "#animation_container") return;
+      const declarations = rule.nodes.filter(node => node.type === "decl");
+      if (declarations.length !== legacyLayout.size ||
+          !declarations.every(node => !node.important && legacyLayout.get(node.prop) === node.value) ||
+          new Set(declarations.map(node => node.prop)).size !== legacyLayout.size ||
+          rule.nodes.some(node => node.type !== "decl" && node.type !== "comment")) return;
+      rule.remove();
+      changed = true;
+    });
+    if (changed) {
+      text.value = css.toString();
+      if (!text.value.trim() && style.parentNode) {
+        const siblings = style.parentNode.childNodes;
+        siblings.splice(siblings.indexOf(style), 1);
+      }
+    }
+  } catch {
+    // Preserve malformed styles verbatim.
+  }
+}
 
 const previewPolicy = "default-src 'none'; script-src 'unsafe-inline' data: blob: https:; " +
   "style-src 'unsafe-inline' https:; img-src data: blob: https:; media-src data: blob: https:; " +
@@ -57,7 +90,8 @@ function buildHtml(html: string, preview?: {
   let hasClickScript = false;
   let hasTailwindScript = false;
 
-  for (const element of elements(document)) {
+  for (const element of [...elements(document)]) {
+    if (element.tagName === "style") removeLegacyLayout(element);
     if (element.tagName === "head") head = element;
     if (element.tagName === "body") body = element;
     if (element.attrs.some(attribute => attribute.name === "id" && attribute.value === "animation_container")) {
@@ -94,7 +128,7 @@ function buildHtml(html: string, preview?: {
       }
       continue;
     }
-    if (element.tagName === "script" && url === legacyCreateJsUrl) {
+    if (element.tagName === "script" && legacyCreateJsUrls.has(url)) {
       src.value = createJsUrl;
       element.attrs = element.attrs.filter(attribute => attribute.name !== "integrity");
       replacedCreateJs ??= element;

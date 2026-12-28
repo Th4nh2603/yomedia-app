@@ -1,13 +1,13 @@
 export function returnPath(raw: string | null, origin: string, signInUrl: string, supportedPaths: readonly string[]): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/uploads";
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/banner";
   try {
     const url = new URL(raw, origin);
     const normalized = url.pathname.replace(/\/+$/, "").toLowerCase() || "/";
     const authPath = signInUrl.toLowerCase();
-    if (url.origin !== origin || normalized === authPath || normalized.startsWith(authPath + "/")) return "/uploads";
-    return supportedPaths.includes(normalized) ? url.pathname + url.search + url.hash : "/uploads";
+    if (url.origin !== origin || normalized === authPath || normalized.startsWith(authPath + "/")) return "/banner";
+    return supportedPaths.includes(normalized) ? url.pathname + url.search + url.hash : "/banner";
   } catch {
-    return "/uploads";
+    return "/banner";
   }
 }
 

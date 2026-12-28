@@ -4,3 +4,4 @@ dist/
 .env.local
 .repo-standard/initial-user.json
 /.plugincore-storage/
+.banner-staging/

@@ -1,4 +1,5 @@
 import { SftpManager } from "../features/sftp";
+import { useBannerSync } from "../features/banner-review";
 import { useAuth } from "@clerk/react";
 import { useEffect, useState, type ComponentType } from "react";
 import { Link, matchPath, Navigate, NavLink, Outlet, Route, Routes, useLocation } from "react-router";
@@ -36,7 +37,7 @@ type AppRoutesProps = {
 };
 
 const workspacePages = [
-  { path: "/uploads", title: "Upload Files", icon: "upload", element: <UploadWorkspace /> },
+  { path: "/banner", title: "Banner File", icon: "upload", element: <UploadWorkspace /> },
   { path: "/reports", title: "My Activity", icon: "report", element: <Reports /> },
   { path: "/ad-demo", title: "Ad Demo", icon: "adDemo", element: <AdDemo /> },
   { path: "/admin/reports", title: "System Activity", icon: "shield", adminOnly: true, element: <AdminReports /> },
@@ -64,7 +65,7 @@ function AdminAccess({ state, retry }: { state: "checking" | "error" | "user"; r
         </p>
       </div>
       {failed && <button type="button" className={action} onClick={retry}>Try again</button>}
-      {!checking && <Link className={failed ? "mt-4 block underline" : action} to="/uploads">Back to Upload Files</Link>}
+      {!checking && <Link className={failed ? "mt-4 block underline" : action} to="/banner">Back to Banner File</Link>}
     </div>
   </section>;
 }
@@ -75,7 +76,18 @@ function WorkspacePage() {
   const { getToken } = useAuth();
   const [access, setAccess] = useState<{ pathname: string; role: "admin" | "user" | "error" }>();
   const role = access?.role;
+  const pending = useBannerSync(role === "admin");
   const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (role !== "error") return;
+    const retry = () => setAttempt(value => value + 1);
+    const timer = window.setInterval(retry, 30000);
+    window.addEventListener("online", retry);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("online", retry);
+    };
+  }, [role]);
   useEffect(() => {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => {
@@ -106,15 +118,17 @@ function WorkspacePage() {
   const currentRole = access?.pathname === pathname ? access.role : undefined;
 
   return <WorkspaceLayout
-    home="/uploads"
+    home="/banner"
     navigation={closeMenu => <nav aria-label="Workspace pages">
       {workspacePages.filter(item => !item.adminOnly || role === "admin").map(item =>
         <NavLink key={item.path} to={item.path} onClick={closeMenu}>
           <Icon name={item.icon} /><span>{item.title}</span>
+          {item.path === "/admin/sftp" && pending > 0 &&
+            <strong className="rounded-full bg-violet-600 px-2 text-xs text-white" aria-label={pending + " banner chờ duyệt"}>{pending}</strong>}
         </NavLink>
       )}
     </nav>}
-    toolbar={<div className={workspaceStyles.wsSettingsBreadcrumb}><Link to="/uploads">Workspace</Link><span>/</span>{page?.title}</div>}
+    toolbar={<div className={workspaceStyles.wsSettingsBreadcrumb}><Link to="/banner">Workspace</Link><span>/</span>{page?.title}</div>}
   >
     <main className={workspaceStyles.wsContent}>
       {(page && !page.adminOnly) || currentRole === "admin" ? <Outlet /> :
@@ -143,6 +157,6 @@ export function AppRoutes({ SignInPage }: AppRoutesProps) {
         {workspacePages.map(page => <Route key={page.path} path={page.path} element={page.element} />)}
       </Route>
     </Route>
-    <Route path="*" element={<Navigate to="/uploads" replace />} />
+    <Route path="*" element={<Navigate to="/banner" replace />} />
   </Routes>;
 }

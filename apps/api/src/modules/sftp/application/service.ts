@@ -1,3 +1,4 @@
+import { SftpActivityQuery, type SftpActivityFilter, type SftpActivityPage, SftpSource, SftpSourcePath, sftpUploadLimit } from "@yomedia-app/shared";
 import { Directory, SftpConfig, SftpInput, type SftpSettings, type SftpListing } from "@yomedia-app/shared";
 
 export class SftpError extends Error {
@@ -13,6 +14,7 @@ export type Stored = SftpSettings & {
 };
 export type Event = { userId: string; connectionId: string | null; action: string; path?: string; success: boolean };
 export interface Repository {
+  activity(filter: SftpActivityFilter): Promise<SftpActivityPage>;
   all(): Promise<Stored[]>;
   find(id: string): Promise<Stored | null>;
   save(row: Stored, event: Event): Promise<void>;
@@ -20,6 +22,8 @@ export interface Repository {
   record(event: Event, row?: Stored): Promise<void>;
 }
 interface Adapter {
+  upload(settings: SftpSettings, secret: string, path: string, bytes: Buffer, overwrite: boolean): Promise<void>;
+  source(settings: SftpSettings, secret: string, path: string, update?: SftpSource): Promise<SftpSource>;
   check(settings: SftpSettings): void;
   seal(id: string, secret: string, settings: SftpSettings): Pick<Stored, "encryptedSecret" | "keyVersion">;
   open(row: Stored): string;
@@ -31,6 +35,8 @@ function view(row: Stored) {
 }
 const edit = SftpInput.partial({ secret: true });
 interface EnvironmentConnection {
+  upload(path: string, bytes: Buffer, overwrite: boolean): Promise<void>;
+  source(path: string, update?: SftpSource): Promise<SftpSource>;
   settings: SftpSettings;
   list(path: string): Promise<SftpListing>;
 }
@@ -49,11 +55,65 @@ export function createSftpService(repo: Repository, remote: Adapter, randomUUID:
     return row;
   }
   return {
+    async activity(query: unknown) {
+      const parsed = SftpActivityQuery.safeParse(query);
+      if (!parsed.success) throw new SftpError(400, "INVALID");
+      return repo.activity(parsed.data);
+    },
     all: async () => {
       const rows = (await repo.all()).map(view);
       return env ? [envView(), ...rows] : rows;
     },
     get: async (id: string) => id === "env" ? envView() : view(await load(id)),
+    async upload(userId: string, id: string, rawPath: unknown, bytes: unknown, overwrite: boolean, expected?: SftpSettings) {
+      const parsed = Directory.safeParse(rawPath);
+      if (!parsed.success || parsed.data === "/") throw new SftpError(400, "UPLOAD_PATH");
+      if (!Buffer.isBuffer(bytes) || !bytes.length) throw new SftpError(400, "UPLOAD_EMPTY");
+      if (bytes.length > sftpUploadLimit) throw new SftpError(413, "UPLOAD_SIZE");
+      const path = parsed.data;
+      const event = { userId, connectionId: id, action: "UPLOAD_FILE", path, success: false };
+      try {
+        if (id === "env") {
+          if (!env) throw new SftpError(404, "MISSING");
+          await env.upload(path, bytes, overwrite);
+        } else {
+          const row = await load(id);
+          if (!row.isEnabled) throw new SftpError(409, "DISABLED");
+          if (expected && (row.host !== expected.host || row.port !== expected.port ||
+              row.username !== expected.username || row.rootDirectory !== expected.rootDirectory ||
+              row.hostFingerprint !== expected.hostFingerprint)) throw new SftpError(409, "DESTINATION_CHANGED");
+          remote.check(row);
+          await remote.upload(row, remote.open(row), path, bytes, overwrite);
+        }
+        event.success = true;
+      } finally {
+        await repo.record(event);
+      }
+    },
+    async source(userId: string, id: string, rawPath: unknown, change?: { body: unknown }) {
+      const parsed = SftpSourcePath.safeParse(rawPath);
+      if (!parsed.success) throw new SftpError(400, "SOURCE_PATH");
+      const path = parsed.data;
+      const event = { userId, connectionId: id, action: change ? "UPDATE_FILE" : "READ_FILE", path, success: false };
+      try {
+        const input = change && SftpSource.safeParse(change.body);
+        if (input && !input.success) throw new SftpError(400, "SOURCE_INVALID");
+        let result: SftpSource;
+        if (id === "env") {
+          if (!env) throw new SftpError(404, "MISSING");
+          result = await env.source(path, input?.data);
+        } else {
+          const row = await load(id);
+          if (!row.isEnabled) throw new SftpError(409, "DISABLED");
+          remote.check(row);
+          result = await remote.source(row, remote.open(row), path, input?.data);
+        }
+        event.success = true;
+        return result;
+      } finally {
+        await repo.record(event);
+      }
+    },
     async save(userId: string, body: unknown, id?: string) {
       if (id === "env") throw new SftpError(403, "READ_ONLY");
       const parsed = (id ? edit : SftpInput).safeParse(body);

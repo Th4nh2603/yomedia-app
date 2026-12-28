@@ -1,132 +1,87 @@
-const width = 640;
-const height = 360;
-const maxBytes = 4_000_000;
+import { canUseWebCodecs, initialBitrate, matchesFrameRate, type VideoPreferences } from "../../videoPreferences";
 
-function waitForVideo(video: HTMLVideoElement, event: "loadeddata" | "seeked", signal: AbortSignal) {
-  return new Promise<void>((resolve, reject) => {
-    function finish(error?: unknown) {
-      video.removeEventListener(event, loaded);
-      video.removeEventListener("error", failed);
-      signal.removeEventListener("abort", aborted);
-      if (error) reject(error);
-      else resolve();
-    }
-    const loaded = () => finish();
-    const failed = () => finish(new Error("Không đọc được video."));
-    const aborted = () => finish(signal.reason);
+export async function compressVideo(file: File, signal: AbortSignal, settings: VideoPreferences,
+  progress: (label: string) => void) {
+  signal.throwIfAborted();
+  if (!canUseWebCodecs()) {
+    progress("MediaRecorder · Chế độ tương thích");
+    const { recordFallback } = await import("./recorderFallback");
     signal.throwIfAborted();
-    video.addEventListener(event, loaded, { once: true });
-    video.addEventListener("error", failed, { once: true });
-    signal.addEventListener("abort", aborted, { once: true });
-  });
-}
-
-function recordVideo(
-  video: HTMLVideoElement, stream: MediaStream, draw: () => void, options: MediaRecorderOptions, signal: AbortSignal,
-) {
-  return new Promise<Blob>((resolve, reject) => {
-    signal.throwIfAborted();
-    const recorder = new MediaRecorder(stream, options);
-    const chunks: Blob[] = [];
-    let frame = 0;
-    let finished = false;
-    const timeout = window.setTimeout(() => finish(new Error("Video mất quá nhiều thời gian để xử lý.")), (video.duration + 25) * 1000);
-    function render() {
-      draw();
-      frame = video.requestVideoFrameCallback(render);
-    }
-    function finish(error?: unknown) {
-      if (finished) return;
-      finished = true;
-      window.clearTimeout(timeout);
-      video.cancelVideoFrameCallback(frame);
-      video.removeEventListener("ended", stop);
-      signal.removeEventListener("abort", abort);
-      video.pause();
-      if (recorder.state !== "inactive") recorder.stop();
-      if (error) reject(error);
-      else resolve(new Blob(chunks, { type: recorder.mimeType.split(";")[0] }));
-    }
-    const stop = () => { if (recorder.state !== "inactive") recorder.stop(); };
-    const abort = () => finish(signal.reason);
-    recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
-    recorder.onstop = () => finish();
-    recorder.onerror = () => finish(new Error("Không thể mã hóa video."));
-    video.addEventListener("ended", stop, { once: true });
-    signal.addEventListener("abort", abort, { once: true });
-    try {
-      render();
-      recorder.start();
-      void video.play().catch(finish);
-    } catch (error) {
-      finish(error);
-    }
-  });
-}
-
-export async function compressVideo(file: File, signal: AbortSignal) {
-  if (typeof MediaRecorder === "undefined" || typeof AudioContext === "undefined"
-    || !HTMLCanvasElement.prototype.captureStream || !HTMLVideoElement.prototype.requestVideoFrameCallback) {
-    throw new Error("Trình duyệt không hỗ trợ nén video.");
+    return recordFallback(file, signal, settings);
   }
-  const mimeType = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/webm;codecs=vp8,opus"]
-    .find(type => MediaRecorder.isTypeSupported(type));
-  if (!mimeType) throw new Error("Trình duyệt không hỗ trợ xuất MP4 hoặc WebM.");
 
-  const video = document.createElement("video");
-  video.playsInline = true;
-  video.preload = "auto";
-  const url = URL.createObjectURL(file);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  let audio: AudioContext | undefined;
-  let stream: MediaStream | undefined;
+  const { ALL_FORMATS, BlobSource, BufferTarget, canEncodeAudio, Conversion, EncodedPacketSink, Input, Mp4OutputFormat, Output, Quality } =
+    await import("mediabunny");
+  signal.throwIfAborted();
+  const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
+  const [width, height] = settings.resolution.split("x").map(Number);
+  const maxBytes = settings.maxMB * 1_000_000;
   try {
-    const ready = waitForVideo(video, "loadeddata", AbortSignal.any([signal, AbortSignal.timeout(15_000)]));
-    video.src = url;
-    await ready;
-    if (!Number.isFinite(video.duration) || video.duration <= 0 || !video.videoWidth || !video.videoHeight) {
-      throw new Error("Không xác định được độ dài hoặc kích thước video.");
-    }
-    const context = canvas.getContext("2d", { alpha: false });
-    if (!context) throw new Error("Không thể tạo khung hình video.");
-    const scale = Math.min(width / video.videoWidth, height / video.videoHeight);
-    const frameWidth = video.videoWidth * scale;
-    const frameHeight = video.videoHeight * scale;
-    const draw = () => {
-      context.fillStyle = "black";
-      context.fillRect(0, 0, width, height);
-      context.drawImage(video, (width - frameWidth) / 2, (height - frameHeight) / 2, frameWidth, frameHeight);
+    const video = await input.getPrimaryVideoTrack();
+    if (!video) throw new Error("Không tìm thấy hình ảnh trong video.");
+    const audio = await input.getPrimaryAudioTrack();
+    const audioOptions = {
+      sampleRate: settings.sampleRate, numberOfChannels: 2,
+      quality: new Quality({ bitrate: settings.audioKbps * 1000 }),
     };
-
-    audio = new AudioContext();
-    const destination = audio.createMediaStreamDestination();
-    audio.createMediaElementSource(video).connect(destination);
-    stream = canvas.captureStream(30);
-    for (const track of destination.stream.getAudioTracks()) stream.addTrack(track);
-    void audio.resume().catch(() => {});
-
-    let budget = Math.floor(maxBytes * 8 * 0.92 / video.duration);
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const audioBitsPerSecond = Math.min(64_000, Math.max(12_000, Math.floor(budget * 0.2)));
-      const videoBitsPerSecond = Math.min(3_000_000, Math.max(20_000, budget - audioBitsPerSecond));
-      const result = await recordVideo(video, stream, draw, { mimeType, videoBitsPerSecond, audioBitsPerSecond }, signal);
-      if (result.size > 0 && result.size < maxBytes) return result;
-      budget = Math.floor(budget * Math.min(0.8, maxBytes / Math.max(1, result.size) * 0.85));
-      if (attempt < 2) {
-        const seeked = waitForVideo(video, "seeked", AbortSignal.any([signal, AbortSignal.timeout(15_000)]));
-        video.currentTime = 0;
-        await seeked;
-      }
+    if (audio && !await canEncodeAudio("aac", audioOptions)) {
+      const { registerAacEncoder } = await import("@mediabunny/aac-encoder");
+      registerAacEncoder();
     }
-    throw new Error("Không thể nén video xuống dưới 4 MB.");
+    const duration = await input.computeDuration();
+    let bitrate = initialBitrate(settings, duration, !!audio);
+    const timestamps: number[] = [];
+    const packets = new EncodedPacketSink(video);
+    for await (const packet of packets.packets(undefined, undefined, { metadataOnly: true })) {
+      signal.throwIfAborted();
+      if (Math.abs(packet.duration * settings.fps - 1) > 0.0001) {
+        timestamps.length = 0;
+        break;
+      }
+      timestamps.push(packet.timestamp);
+    }
+    const preserveTiming = matchesFrameRate(timestamps, settings.fps);
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      signal.throwIfAborted();
+      const target = new BufferTarget();
+      const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target });
+      const job = await Conversion.init({
+        input, output, tracks: "primary",
+        video: {
+          width, height, fit: settings.preserveAspect ? "contain" : "fill",
+          codec: "avc", frameRate: preserveTiming ? undefined : settings.fps,
+          keyFrameInterval: 4, quality: new Quality({ bitrate }),
+          hardwareAcceleration: settings.hardware ? "no-preference" : "prefer-software",
+          forceTranscode: true,
+        },
+        audio: { codec: "aac", ...audioOptions, forceTranscode: true },
+      });
+      if (!job.isValid || job.discardedTracks.some(({ track }) => track === video || track === audio)) {
+        await job.cancel();
+        throw new Error("Trình duyệt không hỗ trợ chuyển đổi video này sang H.264/AAC. Hãy thử Chrome hoặc Edge mới nhất.");
+      }
+      job.onProgress = fraction => {
+        if (!signal.aborted) progress(`Mediabunny · Lần ${attempt} · ${Math.round(fraction * 100)}%`);
+      };
+      const cancel = () => { void job.cancel().catch(() => {}); };
+      signal.addEventListener("abort", cancel, { once: true });
+      try {
+        if (signal.aborted) cancel();
+        signal.throwIfAborted();
+        await job.execute();
+        signal.throwIfAborted();
+      } finally {
+        signal.removeEventListener("abort", cancel);
+      }
+      const buffer = target.buffer;
+      if (!buffer?.byteLength) throw new Error("Không tạo được file MP4.");
+      if (buffer.byteLength < maxBytes) return new Blob([buffer], { type: "video/mp4" });
+      const excess = (buffer.byteLength - maxBytes * 0.93) * 8 / duration;
+      bitrate = Math.floor(Math.min(bitrate * 0.9, bitrate - excess));
+      if (bitrate < 50_000) break;
+    }
+    throw new Error(`Không thể nén xuống dưới ${settings.maxMB} MB. Hãy tăng giới hạn trong Settings.`);
   } finally {
-    stream?.getTracks().forEach(track => track.stop());
-    video.pause();
-    video.removeAttribute("src");
-    video.load();
-    if (audio) void audio.close().catch(() => {});
-    URL.revokeObjectURL(url);
+    input.dispose();
   }
 }
