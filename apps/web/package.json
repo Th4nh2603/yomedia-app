@@ -5,12 +5,14 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "test": "node --experimental-strip-types --test tests/video.test.mjs tests/bannerDownload.test.mjs",
+    "test": "node --experimental-strip-types --test tests/video.test.mjs tests/bannerDownload.test.mjs tests/sftp.test.mjs",
     "typecheck": "tsc -b",
     "preview": "vite preview"
   },
   "dependencies": {
     "@clerk/react": "^6.16.1",
+    "@ffmpeg/core": "0.12.10",
+    "@ffmpeg/ffmpeg": "0.12.15",
     "@mediabunny/aac-encoder": "1.66.8",
     "@yomedia-app/shared": "workspace:*",
     "acorn": "^8.19.0",

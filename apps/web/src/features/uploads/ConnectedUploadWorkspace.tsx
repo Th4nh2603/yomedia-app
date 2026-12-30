@@ -1,4 +1,5 @@
 import { Button } from "../../components/ui/Button";
+import { useConfirmation } from "../../components/ui/useConfirmation";
 import { UserButton, useAuth, useClerk } from "@clerk/react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { UploadResponseSchema } from "@yomedia-app/shared";
@@ -9,6 +10,7 @@ type FilePage = { files: StoredFile[]; nextCursor: string | null };
 const origin = import.meta.env.VITE_API_ORIGIN ?? "http://localhost:3001";
 
 function FileWorkspace() {
+  const { ask, confirmation } = useConfirmation();
   const { getToken } = useAuth();
   const clerk = useClerk();
   const [busy, setBusy] = useState(false);
@@ -63,7 +65,9 @@ function FileWorkspace() {
     finally { setBusy(false); }
   }
   async function act(file: StoredFile, action: "download" | "delete") {
-    if (action === "delete" && file.status !== "deleting" && !window.confirm("Delete " + file.name + "?")) return;
+    if (action === "delete" && file.status !== "deleting" && !await ask({
+      title: "Xóa file?", message: file.name, danger: true, accept: "Xóa file"
+    })) return;
     setBusy(true);
     setMessage("");
     const path = "/api/files/" + encodeURIComponent(file.id);
@@ -86,7 +90,7 @@ function FileWorkspace() {
       setRevision(value => value + 1);
     }
   }
-  return <>{page && <form onSubmit={submit}>
+  return <>{confirmation}{page && <form onSubmit={submit}>
     <label>File (MP4, HTML or JS, up to 25 MiB)<input type="file" name="file" accept=".mp4,.html,.js" required disabled={busy} /></label>
     <Button variant="primary" type="submit" disabled={busy}>{busy ? "Uploading…" : "Upload"}</Button>
   </form>}

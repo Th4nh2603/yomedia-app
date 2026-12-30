@@ -22,6 +22,7 @@ export interface Repository {
   record(event: Event, row?: Stored): Promise<void>;
 }
 interface Adapter {
+  deleteFile(settings: SftpSettings, secret: string, path: string): Promise<void>;
   upload(settings: SftpSettings, secret: string, path: string, bytes: Buffer, overwrite: boolean): Promise<void>;
   source(settings: SftpSettings, secret: string, path: string, update?: SftpSource): Promise<SftpSource>;
   check(settings: SftpSettings): void;
@@ -35,12 +36,14 @@ function view(row: Stored) {
 }
 const edit = SftpInput.partial({ secret: true });
 interface EnvironmentConnection {
+  deleteFile(path: string): Promise<void>;
   upload(path: string, bytes: Buffer, overwrite: boolean): Promise<void>;
   source(path: string, update?: SftpSource): Promise<SftpSource>;
   settings: SftpSettings;
   list(path: string): Promise<SftpListing>;
 }
-export function createSftpService(repo: Repository, remote: Adapter, randomUUID: () => string, env?: EnvironmentConnection) {
+export function createSftpService(repo: Repository, remote: Adapter, randomUUID: () => string, env?: EnvironmentConnection,
+  publicSource?: (id: string, path: string) => string | undefined) {
   let lastTestAt: Date | null = null;
   let lastTestSuccess: boolean | null = null;
   function envView() {
@@ -65,6 +68,26 @@ export function createSftpService(repo: Repository, remote: Adapter, randomUUID:
       return env ? [envView(), ...rows] : rows;
     },
     get: async (id: string) => id === "env" ? envView() : view(await load(id)),
+    async deleteFile(userId: string, id: string, rawPath: unknown) {
+      const parsed = Directory.safeParse(rawPath);
+      if (!parsed.success || parsed.data === "/") throw new SftpError(400, "DELETE_PATH");
+      const path = parsed.data;
+      const event = { userId, connectionId: id, action: "DELETE_FILE", path, success: false };
+      try {
+        if (id === "env") {
+          if (!env) throw new SftpError(404, "MISSING");
+          await env.deleteFile(path);
+        } else {
+          const row = await load(id);
+          if (!row.isEnabled) throw new SftpError(409, "DISABLED");
+          remote.check(row);
+          await remote.deleteFile(row, remote.open(row), path);
+        }
+        event.success = true;
+      } finally {
+        await repo.record(event);
+      }
+    },
     async upload(userId: string, id: string, rawPath: unknown, bytes: unknown, overwrite: boolean, expected?: SftpSettings) {
       const parsed = Directory.safeParse(rawPath);
       if (!parsed.success || parsed.data === "/") throw new SftpError(400, "UPLOAD_PATH");
@@ -145,7 +168,8 @@ export function createSftpService(repo: Repository, remote: Adapter, randomUUID:
           if (!env) throw new SftpError(404, "MISSING");
           const result = await env.list(path);
           event.success = true;
-          return test ? { success: true, latencyMs: Date.now() - start, checkedAt: new Date() } : result;
+          return test ? { success: true, latencyMs: Date.now() - start, checkedAt: new Date() }
+          : { ...result, publicSource: id ? publicSource?.(id, result.path) : undefined };
         }
         let settings: SftpSettings;
         let secret: string;
@@ -162,7 +186,8 @@ export function createSftpService(repo: Repository, remote: Adapter, randomUUID:
         remote.check(settings);
         const result = await remote.list(settings, secret, path);
         event.success = true;
-        return test ? { success: true, latencyMs: Date.now() - start, checkedAt: new Date() } : result;
+        return test ? { success: true, latencyMs: Date.now() - start, checkedAt: new Date() }
+          : { ...result, publicSource: id ? publicSource?.(id, result.path) : undefined };
       } finally {
         if (test && id === "env") {
           lastTestAt = new Date();

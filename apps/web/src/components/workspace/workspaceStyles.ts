@@ -66,8 +66,8 @@ export const workspaceStyles = {
     "[[data-theme=light]_&]:[background:linear-gradient(135deg,_#f0eaff,_#edf4ff)] " +
     "[[data-theme=light]_&]:[border-color:#d8ceef] [[data-theme=light]_&_a]:text-white",
   wsMain: "min-w-[0]",
-  wsTopbar: "min-h-[68px] flex items-center gap-[20px] [padding:12px_28px] [border-bottom:1px_solid_var(--ws-border)] " +
-    "[background:linear-gradient(110deg,_#151f30b0,_#0b121eb0)] until1250:[padding-inline:20px] until1250:gap-[13px] " +
+  wsTopbar: "min-h-[68px] flex items-center gap-[20px] [padding:12px_16px] [border-bottom:1px_solid_var(--ws-border)] " +
+    "[background:linear-gradient(110deg,_#151f30b0,_#0b121eb0)] until1250:gap-[13px] " +
     "until720:[padding:12px_16px] until720:gap-[10px] until380:[padding-inline:10px] until380:gap-[7px] " +
     "[[data-theme=light]_&]:[background:linear-gradient(110deg,_#ffffff,_#f6f8fd)]",
   wsSearch: "ws-search w-[min(480px,_48%)] flex items-center gap-[12px] [border:1px_solid_#29374e] rounded-[10px] " +
@@ -90,7 +90,7 @@ export const workspaceStyles = {
     "until1250:[&>div:last-child]:hidden until720:[border:0] until720:[padding:0]",
   wsSignout: "whitespace-nowrap !text-[11px] until720:!text-[10px] until720:[padding-inline:7px]",
   wsMenuToggle: "hidden bg-transparent [&.ui-button]:[padding:6px] until720:grid until720:place-items-center",
-  wsContent: "[padding:25px_28px_16px] max-w-[1720px] [margin:auto] until1250:[padding:22px_20px] until720:[padding:22px_16px] " +
+  wsContent: "[padding:25px_16px_16px] until1250:[padding:22px_16px] " +
     "until380:[padding-inline:12px] [&>.ui-alert]:mb-[18px]",
   wsPageHeading: "ws-page-heading flex items-start justify-between gap-[15px] [margin:0_0_24px] [&_h1]:text-[30px] [&_h1]:font-bold [&_h1]:leading-[1.2] " +
     "[&_h1]:tracking-[-.8px] [&_h1]:[margin:0_0_4px] [&_p]:[margin:0] [&_p]:text-[color:var(--ws-muted)] " +

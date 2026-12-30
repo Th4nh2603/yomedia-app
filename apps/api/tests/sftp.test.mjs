@@ -7,7 +7,7 @@ import { randomUUID, randomBytes } from "node:crypto";
 import express from "express";
 import { registerSftpRoutes } from "../dist/modules/sftp/http/routes.js";
 import { createSftpService } from "../dist/modules/sftp/application/service.js";
-import { environmentConnection, resolveDirectory, sftpClient, uploadFile } from "../dist/modules/sftp/infrastructure/client.js";
+import { deleteFile as removeRemoteFile, environmentConnection, resolveDirectory, sftpClient, uploadFile } from "../dist/modules/sftp/infrastructure/client.js";
 
 const input = {
   name: "Test", host: "storage.test", port: 22, username: "reader", authType: "PASSWORD",
@@ -18,7 +18,7 @@ process.env.SFTP_MANAGER_ALLOWED_PORTS = "22,2222";
 process.env.SFTP_MANAGER_KEY_VERSION = "1";
 process.env.SFTP_MANAGER_KEY_V1_HEX = randomBytes(32).toString("hex");
 
-test("SFTP uploads require admin, stay inside the root and overwrite only on confirmation", async t => {
+test("SFTP uploads and file deletions require admin and stay inside the root", async t => {
   const files = new Map();
   const events = [];
   const rename = async (from, to) => {
@@ -37,11 +37,12 @@ test("SFTP uploads require admin, stay inside the root and overwrite only on con
     posixRename: rename
   };
   const upload = (...args) => uploadFile(client, "/public", ...args);
+  const deleteFile = path => removeRemoteFile(client, "/public", path);
   const id = randomUUID();
   const service = createSftpService({
     record: async event => events.push(event),
     find: async () => ({ ...input, id })
-  }, { check() {}, open: () => input.secret, upload: (_, __, ...args) => upload(...args) }, randomUUID, { upload });
+  }, { check() {}, open: () => input.secret, upload: (_, __, ...args) => upload(...args), deleteFile: (_, __, path) => deleteFile(path) }, randomUUID, { upload, deleteFile });
   const app = express();
   registerSftpRoutes(app, service, async user => user === "admin", req => req.get("x-user") ?? null);
   const server = app.listen(0, "127.0.0.1");
@@ -70,6 +71,21 @@ test("SFTP uploads require admin, stay inside the root and overwrite only on con
   client.rename = async () => { throw Error("write denied"); };
   assert.equal((await send("admin", "/demo/other", bytes)).status, 502);
   assert.equal(files.size, 1);
+  const remove = (user, target, connection = "env") =>
+    fetch("http://127.0.0.1:" + server.address().port + "/api/admin/sftp/connections/" + connection +
+      "/file?path=" + encodeURIComponent(target), { method: "DELETE", headers: { "x-user": user } });
+  assert.equal((await remove("user", path)).status, 403);
+  for (const target of ["/", "/../file"]) assert.equal((await remove("admin", target)).status, 400);
+  for (const target of ["/demo", "/link", "/link/file"]) assert.equal((await remove("admin", target)).status, 403);
+  assert.equal(files.size, 1);
+  assert.equal((await remove("admin", path, id)).status, 200);
+  assert.equal(files.size, 0);
+  assert.equal((await remove("admin", path)).status, 404);
+  files.set("/public" + path, bytes);
+  assert.equal((await remove("admin", path)).status, 200);
+  assert.equal(files.size, 0);
+  assert.equal(events.filter(e => e.action === "DELETE_FILE" && e.success && e.path === path).length, 2);
+  assert.ok(events.some(e => e.action === "DELETE_FILE" && !e.success));
   assert.equal(events.filter(e => e.action === "UPLOAD_FILE" && e.success).length, 2);
   assert.ok(!JSON.stringify(events).includes("replacement"));
   await assert.rejects(service.upload("admin", "env", path, Buffer.alloc(25 * 1024 * 1024 + 1), true), /UPLOAD_SIZE/);
@@ -219,7 +235,7 @@ test("environment connection is fixed, secret-free and read-only", async () => {
   const repo = { all: async () => [], record: async event => events.push(event) };
   const service = createSftpService(repo, sftpClient, randomUUID, {
     ...options, list: async path => ({ path, items: [] })
-  });
+  }, (id, path) => "https://cdn.test/" + id + path);
   const [server] = await service.all();
   assert.equal(server.source, "env");
   assert.equal(server.rootDirectory, "/public");
@@ -230,7 +246,9 @@ test("environment connection is fixed, secret-free and read-only", async () => {
   await assert.rejects(service.browse("admin", "env", "/../outside", false), /INVALID/);
   await service.browse("admin", "env", "/", true, { host: "other.test" });
   assert.equal((await service.get("env")).lastTestSuccess, true);
-  assert.equal((await service.browse("admin", "env", "/images", false)).path, "/images");
+  const listing = await service.browse("admin", "env", "/images", false);
+  assert.equal(listing.path, "/images");
+  assert.equal(listing.publicSource, "https://cdn.test/env/images");
   assert.equal(events.length, 2);
   assert.equal(JSON.stringify(events).includes(input.secret), false);
   const key = environmentConnection({ ...env, SFTP_PASSWORD: "", SFTP_PRIVATE_KEY_PATH: "hidden-key-path" });

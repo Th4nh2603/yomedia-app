@@ -87,7 +87,8 @@ function resolveImport(file, specifier) {
     const manifest = path.join(directory, 'package.json');
     if (exists(manifest)) {
       const pkg = JSON.parse(fs.readFileSync(manifest, 'utf8'));
-      const name = specifier.startsWith('@') ? specifier.split('/').slice(0, 2).join('/') : specifier.split('/')[0];
+      const moduleId = specifier.replace(/\?(?:url|raw|inline)$/, '');
+      const name = moduleId.startsWith('@') ? moduleId.split('/').slice(0, 2).join('/') : moduleId.split('/')[0];
       declared ||= Boolean(pkg.dependencies?.[name] || pkg.devDependencies?.[name] || pkg.peerDependencies?.[name]);
     }
     if (directory === root) break;

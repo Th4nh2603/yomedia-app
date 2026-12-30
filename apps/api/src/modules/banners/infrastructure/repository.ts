@@ -6,6 +6,17 @@ const decode = (record: BannerBatch) => record.data as unknown as Row;
 export function bannerRepository(db: PrismaClient): Repository {
   const batches = db.bannerBatch;
   return {
+    async published(ownerId, selected) {
+      const where = { ownerId, status: "published" };
+      const records = await batches.findMany({
+        where, orderBy: [{ updatedAt: "desc" }, { id: "desc" }], take: 30,
+      });
+      if (selected && !records.some(row => row.id === selected)) {
+        const extra = await batches.findFirst({ where: { ...where, id: selected } });
+        if (extra) records.push(extra);
+      }
+      return records.map(decode);
+    },
     pending: () => batches.count({ where: { status: { in: open } } }),
     async existing(ownerId, clientId) {
       const record = await batches.findUnique({ where: { ownerId_clientId: { ownerId, clientId } } });

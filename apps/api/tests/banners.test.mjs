@@ -9,6 +9,16 @@ import express from "express";
 import { registerBanners } from "../dist/modules/banners/http/routes.js";
 import { createBanners } from "../dist/modules/banners/application/service.js";
 import { bannerStorage } from "../dist/modules/banners/infrastructure/storage.js";
+import { createDemoSource } from "../dist/modules/banners/infrastructure/demoSource.js";
+
+test("Ad Demo maps only configured roots and encodes directory segments", () => {
+  const source = createDemoSource('{"env":"https://cdn.example.test/pub/"}');
+  assert.equal(source("env", "/demo/A #1"), "https://cdn.example.test/pub/demo/A%20%231");
+  assert.equal(source("env", "/"), "https://cdn.example.test/pub");
+  assert.equal(source("other", "/demo"), undefined);
+  assert.equal(source("env", "/../demo"), undefined);
+  assert.throws(() => createDemoSource('{"env":"sftp://example.test/"}'));
+});
 
 test("offline replay, ownership, partial publication, rejection and cleanup", async t => {
   const root = await mkdtemp(join(tmpdir(), "review-"));
@@ -17,7 +27,9 @@ test("offline replay, ownership, partial publication, rejection and cleanup", as
   let fail = true, admin = true, infected = false, deleteFails = false, scanning = false;
   const storage = bannerStorage(root);
   const service = createBanners({
+    demoSource: (server, path) => server === "env" ? "https://media.example.test" + path : undefined,
     repo: {
+      published: async owner => [...rows.values()].filter(row => !owner || row.ownerId === owner),
       find: async id => structuredClone(rows.get(id)),
       existing: async (owner, key) => [...rows.values()].find(r => r.ownerId === owner && r.clientId === key),
       save: async row => rows.set(row.id, structuredClone(row)),
@@ -76,12 +88,19 @@ test("offline replay, ownership, partial publication, rejection and cleanup", as
   assert.deepEqual(sent, []);
   assert.equal((await send("admin", path + "/publish", target)).status, 409);
   assert.equal(rows.get(id).status, "partial");
+  assert.deepEqual(await (await send("owner", "/published")).json(), []);
   assert.equal((await send("admin", path + "/reject", {})).status, 409);
   assert.equal((await send("admin", path + "/publish", { ...target, directory: "/else" })).status, 409);
   fail = false;
   assert.equal((await send("admin", path + "/publish", { ...target, overwrite: ["test.html"] })).status, 200);
   assert.deepEqual(sent, ["/ads/test.js", "/ads/test.html"]);
   assert.equal(rows.get(id).status, "published");
+  const published = await (await send("owner", "/published")).json();
+  assert.deepEqual(published, [{ id, source: "https://media.example.test/ads", html: "test.html",
+    videos: [], publishedAt: rows.get(id).updatedAt }]);
+  assert.deepEqual(await (await send("other", "/published?banner=" + id)).json(), []);
+  assert.deepEqual(await (await send("admin", "/published")).json(), published);
+  assert.equal((await send(null, "/published")).status, 401);
   assert.deepEqual(await readdir(root), []);
   const other = (await (await submit(randomUUID())).json()).id;
   const reject = () => send("admin", "/admin/" + other + "/reject", {});
@@ -101,5 +120,6 @@ test("offline replay, ownership, partial publication, rejection and cleanup", as
   assert.ok(decision.at);
   assert.equal(decision.detail, undefined);
   assert.equal(rows.get(other).status, "rejected");
+  assert.deepEqual(await (await send("owner", "/published")).json(), published);
   assert.equal((await send("admin", "/admin/" + other + "/files/0")).status, 409);
 });

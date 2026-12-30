@@ -39,7 +39,7 @@ type AppRoutesProps = {
 const workspacePages = [
   { path: "/banner", title: "Banner File", icon: "upload", element: <UploadWorkspace /> },
   { path: "/reports", title: "My Activity", icon: "report", element: <Reports /> },
-  { path: "/ad-demo", title: "Ad Demo", icon: "adDemo", element: <AdDemo /> },
+  { path: "/ad-demo", title: "Ad Demo", icon: "adDemo", adminOnly: true, element: <AdDemo /> },
   { path: "/admin/reports", title: "System Activity", icon: "shield", adminOnly: true, element: <AdminReports /> },
   { path: "/admin/sftp", title: "SFTP Manager", icon: "server", adminOnly: true, element: <SftpManager /> },
   { path: "/settings", title: "Settings", icon: "settings", element: <Settings /> },
@@ -123,7 +123,7 @@ function WorkspacePage() {
       {workspacePages.filter(item => !item.adminOnly || role === "admin").map(item =>
         <NavLink key={item.path} to={item.path} onClick={closeMenu}>
           <Icon name={item.icon} /><span>{item.title}</span>
-          {item.path === "/admin/sftp" && pending > 0 &&
+          {item.path === "/ad-demo" && pending > 0 &&
             <strong className="rounded-full bg-violet-600 px-2 text-xs text-white" aria-label={pending + " banner chờ duyệt"}>{pending}</strong>}
         </NavLink>
       )}
@@ -131,7 +131,7 @@ function WorkspacePage() {
     toolbar={<div className={workspaceStyles.wsSettingsBreadcrumb}><Link to="/banner">Workspace</Link><span>/</span>{page?.title}</div>}
   >
     <main className={workspaceStyles.wsContent}>
-      {(page && !page.adminOnly) || currentRole === "admin" ? <Outlet /> :
+      {(page && !page.adminOnly) || currentRole === "admin" ? <Outlet context={{ pending }} /> :
         <AdminAccess state={currentRole ?? "checking"} retry={() => {
           setAccess(undefined);
           setAttempt(value => value + 1);

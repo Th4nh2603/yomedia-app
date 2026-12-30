@@ -32,6 +32,17 @@ export async function resolveDirectory(client: Pick<Client, "exists" | "realPath
   if (await client.realPath(dir) !== dir) throw new SftpError(403, "DIRECTORY");
   return dir;
 }
+export async function deleteFile(client: Client, root: string, path: string) {
+  const dir = await resolveDirectory(client, root, posix.dirname(path));
+  const target = posix.join(dir, posix.basename(path));
+  const type = await client.exists(target);
+  if (!type) throw new SftpError(404, "FILE_MISSING");
+  if (type !== "-" || await client.realPath(target) !== target ||
+      ((await client.stat(target)).mode & 0o170000) !== 0o100000)
+    throw new SftpError(403, "DELETE_PATH");
+  await client.delete(target);
+}
+
 export async function uploadFile(client: Client, root: string, path: string, bytes: Buffer, overwrite: boolean) {
   const parent = posix.dirname(path);
   const dir = await resolveDirectory(client, root, parent);
@@ -85,6 +96,10 @@ export function environmentConnection(env: NodeJS.ProcessEnv) {
   const credentials = () => keyPath ? readFile(keyPath, "utf8") : password!;
   return {
     settings,
+    async deleteFile(path: string) {
+      return withClient(settings, await credentials(), ed25519, client =>
+        deleteFile(client, settings.rootDirectory, path));
+    },
     async upload(path: string, bytes: Buffer, overwrite: boolean) {
       return withClient(settings, await credentials(), ed25519, client =>
         uploadFile(client, settings.rootDirectory, path, bytes, overwrite), 120000);
@@ -145,6 +160,10 @@ async function withClient<T>(s: SftpSettings, secret: string, ed25519: boolean, 
 }
 export const sftpClient = {
   check,
+  async deleteFile(s: SftpSettings, secret: string, path: string) {
+    check(s);
+    return withClient(s, secret, false, client => deleteFile(client, s.rootDirectory, path));
+  },
   async upload(s: SftpSettings, secret: string, path: string, bytes: Buffer, overwrite: boolean) {
     check(s);
     return withClient(s, secret, false, client => uploadFile(client, s.rootDirectory, path, bytes, overwrite), 120000);

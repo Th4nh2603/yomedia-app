@@ -2,8 +2,11 @@ export const resolutions = ["640x360", "854x480", "1280x720", "1920x1080"];
 export const frameRates = [24, 25, 30, 50, 60];
 export const audioRates = [64, 80, 96, 128, 160, 192];
 export const sampleRates = [44100, 48000];
+export const encoderModes = { auto: "Auto", quality: "High Quality", fast: "Fast" };
+export type EncoderMode = keyof typeof encoderModes;
 export const videoDefaults = {
-  resolution: "640x360", fps: 25, auto: false, videoKbps: 900, audioKbps: 80,
+  mode: "auto" as EncoderMode,
+  resolution: "640x360", fps: 25, auto: true, videoKbps: 900, audioKbps: 128,
   sampleRate: 44100, maxMB: 4, preserveAspect: true, hardware: false, always: false,
 };
 export type VideoPreferences = typeof videoDefaults;
@@ -16,7 +19,7 @@ export function matchesFrameRate(timestamps: number[], fps: number) {
 const key = "nexora:video:v1";
 
 export function validateVideoSettings(input: VideoPreferences) {
-  if (!resolutions.includes(input.resolution) || !frameRates.includes(input.fps) ||
+  if (!Object.hasOwn(encoderModes, input.mode) || !resolutions.includes(input.resolution) || !frameRates.includes(input.fps) ||
       !audioRates.includes(input.audioKbps) || !sampleRates.includes(input.sampleRate) ||
       !Number.isInteger(input.maxMB) || input.maxMB < 1 || input.maxMB > 100 ||
       !Number.isInteger(input.videoKbps) || input.videoKbps < 50 || input.videoKbps > 20000 ||
@@ -27,7 +30,8 @@ export function validateVideoSettings(input: VideoPreferences) {
 }
 export function readVideoSettings() {
   try {
-    return validateVideoSettings(JSON.parse(localStorage.getItem(key) ?? "null"));
+    const saved = JSON.parse(localStorage.getItem(key) ?? "null");
+    return validateVideoSettings({ mode: "auto", ...saved });
   } catch {
     return videoDefaults;
   }

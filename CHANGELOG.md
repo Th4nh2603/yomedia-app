@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Add local FFmpeg two-pass compression, automatic fallback and a Fast mode to Banner File and Ad Demo.
+
+- Compress dropped Ad Demo videos using video preferences before SFTP upload, preserving filenames and formats.
+
+- Allow admins to delete individual regular files in SFTP Manager and Ad Demo with confirmation and an activity log.
+
+- Show the pending banner queue and its navigation badge only in Ad Demo.
+
+- Restrict the Ad Demo page and navigation to admins and share the SFTP file table and breadcrumbs across both pages.
+
+- Let admins browse SFTP beside Ad Demo and select an HTML file to populate its public source.
+
+- Replace browser confirmation prompts with a shared accessible confirmation dialog for banner publication, SFTP editing, uploads and deletion.
+
+- Open published SFTP banners in Ad Demo from the publication notice or review history, with the public folder and actual HTML filename prefilled.
+
 - Increase contrast in the SFTP source editor and distinguish read-only, editing and unsaved states.
 
 - Align SFTP folder names, files and the name column heading, with consistent row heights.

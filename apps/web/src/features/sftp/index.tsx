@@ -1,24 +1,26 @@
 import { PageHeading } from "../../components/workspace/PageHeading";
-import { Icon } from "../../components/workspace/WorkspaceLayout";
+import { SftpBreadcrumb } from "./SftpBreadcrumb";
+import { SftpFileList, type FilePicker } from "./SftpFileList";
+export type { DemoFile } from "./SftpFileList";
 import { useAuth } from "@clerk/react";
-import { useCallback, useEffect, useState } from "react";
-import { sftpUploadLimit, SftpSourcePath, type SftpSource, type SftpServer, type SftpListing } from "@yomedia-app/shared";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { sftpUploadLimit, type SftpSource, type SftpServer, type SftpListing } from "@yomedia-app/shared";
+import { prepareAdDemoUpload, fileSizeError } from "../uploads";
+import { readVideoSettings } from "../../videoPreferences";
 import { sendFile } from "./upload";
+import { useConfirmation } from "../../components/ui/useConfirmation";
 import { ReviewPanel } from "../banner-review";
 import { SourceEditor } from "./SourceEditor";
 import "./sftp.css";
 
 const base = (import.meta.env.VITE_API_ORIGIN ?? "http://localhost:3001") + "/api/admin/sftp/connections";
 type Folder = { server: SftpServer; data: SftpListing };
-const entryTypes = {
-  directory: { label: "Thư mục", icon: "folder" },
-  file: { label: "Tệp", icon: "report" },
-  link: { label: "Liên kết", icon: "link" },
-};
 function fullPath({ server, data }: Folder) {
   return data.path === "/" ? server.rootDirectory : server.rootDirectory.replace(/\/$/, "") + data.path;
 }
 const messages: Record<string, string> = {
+  DELETE_PATH: "Chỉ có thể xóa file thường trong thư mục cho phép.",
+  FILE_MISSING: "File không còn tồn tại. Hãy làm mới danh sách.",
   UPLOAD_PATH: "Tên hoặc đường dẫn không hợp lệ, trùng thư mục hoặc liên kết.",
   UPLOAD_SIZE: "File vượt giới hạn 25 MiB.",
   UPLOAD_EMPTY: "Không thể tải file rỗng.",
@@ -42,7 +44,10 @@ function defaultServer(rows: SftpServer[]) {
   return rows.find(s => s.source === "env" && s.isEnabled) ?? rows.find(s => s.isEnabled);
 }
 
-export function SftpManager() {
+type Picker = FilePicker & { reviewing: boolean; onDeleted(source: string, name: string): void };
+
+export function SftpManager({ picker }: { picker?: Picker }) {
+  const { ask, confirmation } = useConfirmation();
   const { getToken } = useAuth();
   const [servers, setServers] = useState<SftpServer[]>([]);
   const [editing, setEditing] = useState<SftpServer | "new">();
@@ -113,40 +118,84 @@ export function SftpManager() {
     setTransfers([]);
     void run(() => openFolder(server, path));
   }
+  async function deleteFile({ server, data }: Folder, name: string) {
+    const path = data.path === "/" ? "/" + name : data.path + "/" + name;
+    const confirmed = await ask({
+      title: "Xóa file trên SFTP?", danger: true, accept: "Xóa file",
+      message: <>File trên <b>{server.name}</b> sẽ bị xóa vĩnh viễn.
+        <strong>{fullPath({ server, data }).replace(/\/$/, "")}/{name}</strong>
+        Các link đang dùng file này có thể ngừng hoạt động.</>,
+    });
+    if (!confirmed) return;
+    await run(async () => {
+      await api("/" + server.id + "/file?path=" + encodeURIComponent(path), "DELETE");
+      if (data.publicSource) picker?.onDeleted(data.publicSource, name);
+      setNotice("Đã xóa " + name + ".");
+      setTransfers(rows => rows.filter(row => row.name !== name));
+      setFolder({ server, data: { ...data, items: data.items.filter(item => item.name !== name) } });
+      await openFolder(server, data.path);
+    });
+  }
+  const activeBatch = useRef<AbortController | null>(null);
+  useEffect(() => () => activeBatch.current?.abort(), []);
+
   function upload(files: File[]) {
     if (!folder || busy || editor || !files.length) return;
     const { server, data } = folder;
+    const settings = picker ? readVideoSettings() : undefined;
+    const controller = new AbortController();
+    activeBatch.current = controller;
+    const { signal } = controller;
     setTransfers(files.map(file => ({ name: file.name, status: "Đang chờ" })));
     void run(async () => {
       const names = new Set(data.items.filter(item => item.type === "file").map(item => item.name));
       for (const [index, file] of files.entries()) {
+        if (signal.aborted) return;
         const progress = (status: string) => setTransfers(rows =>
           rows.map((row, i) => i === index ? { ...row, status } : row));
         try {
           if (!file.size) throw new Error("UPLOAD_EMPTY");
-          if (file.size > sftpUploadLimit) throw new Error("UPLOAD_SIZE");
+          if (settings) {
+            const error = fileSizeError(file);
+            if (error) { progress(error); continue; }
+          } else if (file.size > sftpUploadLimit) throw new Error("UPLOAD_SIZE");
           if (/[\\/]/.test(file.name)) throw new Error("UPLOAD_PATH");
           const path = data.path.replace(/\/$/, "") + "/" + file.name;
           const url = base + "/" + server.id + "/upload?path=" + encodeURIComponent(path);
-          const confirmReplace = () => window.confirm("Ghi đè file " + path + " trên " + server.name + "?");
+          const confirmReplace = () => ask({
+            title: "Ghi đè file trên SFTP?", danger: true, accept: "Ghi đè", cancel: "Bỏ qua",
+            message: <>File này đã tồn tại trên {server.name}.<strong>{path}</strong></>
+          });
           const overwrite = names.has(file.name);
-          if (overwrite && !confirmReplace()) { progress("Đã bỏ qua"); continue; }
+          if (overwrite && !await confirmReplace()) { progress("Đã bỏ qua"); continue; }
+          let payload = file;
+          if (settings) {
+            try {
+              payload = await prepareAdDemoUpload(file, signal, settings, progress);
+            } catch (error) {
+              if (signal.aborted) return;
+              progress("Không tải lên · " + (error instanceof Error ? error.message : "Nén video thất bại."));
+              continue;
+            }
+          }
+          if (payload.size > sftpUploadLimit) throw new Error("UPLOAD_SIZE");
           const send = async (replace: boolean) => {
             const token = await getToken();
             if (!token) throw new Error("UNAUTHORIZED");
-            await sendFile(url + (replace ? "&overwrite=1" : ""), token, file, progress);
+            signal.throwIfAborted();
+            await sendFile(url + (replace ? "&overwrite=1" : ""), token, payload, progress);
           };
           try { await send(overwrite); }
           catch (e) {
             if (!(e instanceof Error && e.message === "FILE_EXISTS") || overwrite) throw e;
-            if (!confirmReplace()) { progress("Đã bỏ qua"); continue; }
+            if (!await confirmReplace()) { progress("Đã bỏ qua"); continue; }
             await send(true);
           }
           names.add(file.name);
-          progress("Đã lưu");
+          progress(payload === file ? "Đã lưu" : "Đã lưu · " + (file.size / 1e6).toFixed(2) + " → " + (payload.size / 1e6).toFixed(2) + " MB");
         } catch (e) { progress(describe(e)); }
       }
-      await openFolder(server, data.path);
+      if (!signal.aborted) await openFolder(server, data.path);
     });
   }
   async function openDefault(rows: SftpServer[]) {
@@ -160,15 +209,15 @@ export function SftpManager() {
     setNotice("Đọc thư mục gốc thành công trong " + result.latencyMs + " ms.");
   }
   const current = editing === "new" ? undefined : editing;
-  const parts = folder?.data.path.split("/").filter(Boolean) ?? [];
   return <section className="sftp" aria-busy={busy}>
-    <PageHeading title="SFTP Manager" description="Browse remote files and edit HTML and JavaScript source files.">
+    {confirmation}
+    {!picker && <PageHeading title="SFTP Manager" description="Browse remote files and edit HTML and JavaScript source files.">
       {!editing && <button className="primary" disabled={busy} onClick={() => { setError(""); setNotice(""); setPrivateKey(false); setEditing("new"); }}>+ Thêm kết nối</button>}
-    </PageHeading>
+    </PageHeading>}
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
-    {!editing && <ReviewPanel folder={folder} busy={busy || !!editor} onBusy={setBusy}
-      onRefresh={() => { if (folder) browse(folder.server, folder.data.path); }} />}
+    {picker && <div hidden={!picker.reviewing}><ReviewPanel folder={folder} busy={busy || !!editor} onBusy={setBusy}
+      onRefresh={() => { if (folder) browse(folder.server, folder.data.path); }} /></div>}
     {editing ? <form key={current?.id ?? "new"} onSubmit={e => {
       e.preventDefault();
       const fields = new FormData(e.currentTarget);
@@ -209,7 +258,17 @@ export function SftpManager() {
       </fieldset>
     </form> : <>
       {!busy && !servers.length && !error && <p>Chưa có kết nối. Thêm máy chủ để bắt đầu.</p>}
-      {servers.map(s => <article key={s.id}>
+      {picker && <header className="demo-server">
+        <strong>SFTP Manager</strong>
+        <select aria-label="Kết nối SFTP" disabled={busy} value={folder?.server.id ?? ""} onChange={event => {
+          const server = servers.find(s => s.id === event.target.value);
+          if (server) browse(server);
+        }}>
+          {!folder && <option value="" disabled>Chọn kết nối</option>}
+          {servers.filter(s => s.isEnabled).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+      </header>}
+      {!picker && servers.map(s => <article key={s.id}>
         <div>{s.isEnabled && folder?.server.id !== s.id
           ? <button disabled={busy} onClick={() => browse(s)}>{s.name}</button>
           : <strong>{s.name}</strong>}{s.source === "env" && <small> · ENV · Quản lý trong .env</small>}
@@ -223,8 +282,9 @@ export function SftpManager() {
           })}>Kiểm tra</button>
           {s.source === "database" && <>
           <button disabled={busy} onClick={() => { setEditing(s); setPrivateKey(s.authType === "PRIVATE_KEY"); setError(""); setNotice(""); }}>Sửa</button>
-          <button disabled={busy} onClick={() => {
-            if (window.confirm("Xóa cấu hình " + s.name + "? Tệp trên máy chủ vẫn được giữ nguyên.")) void run(async () => {
+          <button disabled={busy} onClick={async () => {
+            if (await ask({ title: "Xóa kết nối SFTP?", danger: true, accept: "Xóa kết nối",
+              message: <>Xóa cấu hình <b>{s.name}</b>? Các file trên máy chủ vẫn được giữ nguyên.</> })) void run(async () => {
               await api("/" + s.id, "DELETE");
               setServers(rows => rows.filter(r => r.id !== s.id));
               if (folder?.server.id === s.id) await openDefault(servers.filter(row => row.id !== s.id));
@@ -246,28 +306,18 @@ export function SftpManager() {
         setDragging(false);
         upload(Array.from(event.dataTransfer.files));
       }}>
-        <header><nav aria-label="Đường dẫn SFTP">
-          <button disabled={busy} onClick={() => browse(folder.server, "/")}>{folder.server.rootDirectory}</button>
-          {parts.map((part, i) => <button key={i} disabled={busy} onClick={() => browse(folder.server, "/" + parts.slice(0, i+1).join("/"))}>› {part}</button>)}
-        </nav><button disabled={busy} onClick={() => browse(folder.server, folder.data.path)}>Làm mới</button></header>
-        {dragging && <div className="sftp-drop-hint"><span>Thả file vào {fullPath(folder)} · Tối đa 25 MiB/file</span></div>}
+        <SftpBreadcrumb root={folder.server.rootDirectory} path={folder.data.path}
+          busy={busy} onBrowse={path => browse(folder.server, path)} />
+        {picker && !folder.data.publicSource && <p role="status">Kết nối chưa có URL công khai. Hãy nhập Source thủ công.</p>}
+        {dragging && <div className="sftp-drop-hint"><span>Thả file vào {fullPath(folder)} · {picker ? "Video dưới 300 MB · Sau nén tối đa 25 MiB/file" : "Tối đa 25 MiB/file"}</span></div>}
         <ul aria-live="polite">{transfers.map(({ name, status }, index) =>
           <li key={index}>{name} · {status}</li>)}</ul>
-        <div className="scroll"><table><thead><tr><th>Tên</th><th>Loại</th><th>Byte</th><th>Cập nhật</th><th>Quyền</th></tr></thead>
-          <tbody>{folder.data.items.map(item => <tr key={item.name}>
-            <td>{item.type === "directory" ? <button disabled={busy} onClick={() => browse(folder.server, "/" + [...parts, item.name].join("/"))}>{item.name}</button>
-              : item.type === "file" && !item.name.includes("/") && SftpSourcePath.safeParse("/" + item.name).success ?
-                <button disabled={busy} onClick={() => run(async () => {
-                  const path = "/" + [...parts, item.name].join("/");
-                  setEditor({ path, initial: await source(folder.server, path) });
-                })}>{item.name} · Xem mã</button> : item.name}</td>
-            <td><span role="img" aria-label={entryTypes[item.type].label} title={entryTypes[item.type].label}
-              className={item.type === "directory" ? "sftp-folder" : undefined}>
-              <Icon name={entryTypes[item.type].icon} />
-            </span></td>
-            <td>{item.size?.toLocaleString("vi-VN") ?? "—"}</td><td>{new Date(item.modifiedAt).toLocaleString("vi-VN")}</td><td>{item.permissions}</td>
-          </tr>)}</tbody></table></div>
-        {!folder.data.items.length && <p>Thư mục trống.</p>}
+        <SftpFileList data={folder.data} busy={busy} picker={picker}
+          onBrowse={path => browse(folder.server, path)}
+          onDelete={name => deleteFile(folder, name)}
+          onViewCode={path => run(async () => {
+            setEditor({ path, initial: await source(folder.server, path) });
+          })} />
         {editor && <SourceEditor initial={editor.initial} path={fullPath(folder).replace(/\/$/, "") + "/" + editor.path.split("/").pop()}
           requestSource={update => source(folder.server, editor.path, update)}
           onClose={saved => { setEditor(undefined); if (saved) browse(folder.server, folder.data.path); }} />}

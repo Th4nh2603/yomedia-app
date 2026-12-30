@@ -1,4 +1,5 @@
 import { createBanners } from "./modules/banners/application/service.js";
+import { createDemoSource } from "./modules/banners/infrastructure/demoSource.js";
 import { bannerRepository } from "./modules/banners/infrastructure/repository.js";
 import { bannerStorage } from "./modules/banners/infrastructure/storage.js";
 import { userRoles } from "./modules/users/infrastructure/roles.js";
@@ -33,12 +34,14 @@ export const createDependencies = () => {
 
   const uploadActivity = createUploadActivityRepository(database.db);
   const { isAdmin } = userRoles(database.db);
-  const sftp = createSftpService(sftpRepository(database.db), sftpClient, randomUUID, environmentConnection(process.env));
+  const demoSource = createDemoSource(process.env.SFTP_PUBLIC_BASES);
+  const sftp = createSftpService(sftpRepository(database.db), sftpClient, randomUUID, environmentConnection(process.env), demoSource);
   const users = createUserSync(profiles(database.db), id => clerkClient.users.getUser(id));
   const activeUser = async (clerkUserId: string) => Boolean(await database.db.user.findFirst({
     where: { clerkUserId, status: "ACTIVE" }, select: { id: true }
   }));
   const banners = createBanners({
+    demoSource,
     repo: bannerRepository(database.db), storage: bannerStorage(), uuid: randomUUID, lock: withUploadLock,
     server: sftp.get, upload: sftp.upload,
     async scan(bytes) {

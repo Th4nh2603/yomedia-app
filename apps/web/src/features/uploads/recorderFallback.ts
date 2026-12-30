@@ -62,7 +62,7 @@ function recordVideo(
   });
 }
 
-export async function recordFallback(file: File, signal: AbortSignal, settings: VideoPreferences) {
+export async function recordFallback(file: File, signal: AbortSignal, settings: VideoPreferences, format?: string) {
   const [width, height] = settings.resolution.split("x").map(Number);
   const maxBytes = settings.maxMB * 1_000_000;
   if (typeof MediaRecorder === "undefined" || typeof AudioContext === "undefined"
@@ -70,8 +70,8 @@ export async function recordFallback(file: File, signal: AbortSignal, settings: 
     throw new Error("Trình duyệt không hỗ trợ nén video.");
   }
   const mimeType = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/webm;codecs=vp8,opus"]
-    .find(type => MediaRecorder.isTypeSupported(type));
-  if (!mimeType) throw new Error("Trình duyệt không hỗ trợ xuất MP4 hoặc WebM.");
+    .find(type => (!format || type.startsWith("video/" + format + ";")) && MediaRecorder.isTypeSupported(type));
+  if (!mimeType) throw new Error("Trình duyệt không hỗ trợ định dạng video đầu ra.");
 
   const video = document.createElement("video");
   video.playsInline = true;

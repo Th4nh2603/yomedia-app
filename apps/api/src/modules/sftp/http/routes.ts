@@ -21,6 +21,10 @@ export function registerSftpRoutes(app: Express, service: SftpService,
   });
   router.get("/", async (_, res) => { res.json(await service.all()); });
   router.get("/activity", async (req, res) => { res.json(await service.activity(req.query)); });
+  router.delete("/:id/file", async (req, res) => {
+    await service.deleteFile(res.locals.admin, req.params.id, req.query.path);
+    res.json({ success: true });
+  });
   router.post("/:id/upload", raw({ type: "application/octet-stream", limit: sftpUploadLimit, inflate: false }), async (req, res) => {
     await service.upload(res.locals.admin, req.params.id, req.query.path, req.body, req.query.overwrite === "1");
     res.status(201).json({ success: true });

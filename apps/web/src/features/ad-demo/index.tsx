@@ -1,17 +1,24 @@
 import { PageHeading } from "../../components/workspace/PageHeading";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useAuth } from "@clerk/react";
+import { SftpManager, type DemoFile } from "../sftp";
+import { useOutletContext, useSearchParams } from "react-router";
+import type { DemoBanner } from "@yomedia-app/shared";
+import { request } from "../../shared/api/http";
+import { demoAsset, usesDeletedFile } from "./source";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { uiStyles } from "../../components/ui/uiStyles";
 import { Icon } from "../../components/workspace/WorkspaceLayout";
 import { adFormats, adViews, demoBase, templates, type AdView } from "./catalog";
 import "./templatePreview.css";
+import "./publishedBanners.css";
 
 const control = "w-full min-w-0 min-h-10 rounded-lg border border-solid border-[color:var(--ws-border)] bg-[color:var(--ws-panel)] px-3 py-2 text-[color:var(--ws-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a390ff]";
 const field = "grid min-w-0 gap-1.5";
 const sliderFormats = new Set(["in-carousel-pc", "in-carousel-mb", "in-interactive-pc", "in-interactive-mb"]);
 const actionColors = {
-  submit: "!bg-[#3159dc] !text-white hover:!bg-[#2648b6]",
+  submit: "flex-1 !bg-[#6949cf] !text-white hover:!bg-[#2648b6]",
   reset: "!bg-[color:var(--ws-panel)] !text-[color:var(--ws-muted)] hover:!bg-[color:var(--ws-border)]",
   copy: "!bg-[#164e63] !text-white enabled:hover:!bg-[#155e75]",
   open: "inline-flex items-center !bg-[#115e59] !text-white hover:!bg-[#0f766e]",
@@ -44,9 +51,55 @@ function TemplatePreview({ name, image }: { name?: string; image?: string }) {
 }
 
 export function AdDemo() {
-  const [view, setView] = useState<AdView | "">("");
-  const [template, setTemplate] = useState("");
-  const [format, setFormat] = useState("");
+  const [params] = useSearchParams();
+  const requested = params.get("banner") ?? "";
+  return <DemoForm key={requested} requested={requested} />;
+}
+
+function DemoForm({ requested }: { requested: string }) {
+  const { getToken } = useAuth();
+  const { pending } = useOutletContext<{ pending: number }>();
+  const [reviewing, setReviewing] = useState(false);
+  const [picked, setPicked] = useState<DemoFile>();
+  const [banners, setBanners] = useState<DemoBanner[]>([]);
+  const [manual, setManual] = useState<string>();
+  const [selected, setSelected] = useState(requested);
+  const [loadError, setLoadError] = useState("");
+  const [revision, setRevision] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const published = manual === undefined && !picked ? banners.find(b => b.id === selected) : undefined;
+  const banner = picked ?? published;
+  useEffect(() => {
+    const controller = new AbortController();
+    let fetching = false;
+    async function load() {
+      if (fetching) return;
+      fetching = true;
+      try {
+        const token = await getToken();
+        if (!token) throw Error();
+        const rows = await request<DemoBanner[]>("/api/banners/published" + (selected ? "?banner=" + encodeURIComponent(selected) : ""), {
+          signal: controller.signal, headers: { Authorization: "Bearer " + token },
+        });
+        if (controller.signal.aborted) return;
+        setBanners(rows);
+        if (!selected && rows.length) setSelected(rows[0].id);
+        setLoadError(selected && !rows.some(row => row.id === selected)
+          ? "Banner không khả dụng hoặc kết nối SFTP chưa có URL công khai." : "");
+      } catch {
+        if (!controller.signal.aborted) setLoadError("Không tải được banner đã đăng. Bạn vẫn có thể nhập Source thủ công.");
+      } finally {
+        fetching = false;
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    void load();
+    const timer = window.setInterval(load, 30000);
+    return () => { controller.abort(); window.clearInterval(timer); };
+  }, [getToken, selected, revision]);
+  const [view, setView] = useState<AdView | "">("display");
+  const [template, setTemplate] = useState(templates.display[0][0]);
+  const [format, setFormat] = useState(adFormats.display[0][0]);
   const [output, setOutput] = useState("");
   const [message, setMessage] = useState("");
   const selectedTemplate = view ? templates[view].find(([value]) => value === template) : undefined;
@@ -68,10 +121,9 @@ export function AdDemo() {
     }
     if (!view || !selectedTemplate || !format) return;
 
-    const filename = view === "video" ? "make-vast.xml" : format === "vertical-mb" ? "tvc.mp4" : "index.html";
     const url = new URL(`site/${template}/index.html`, demoBase);
     url.searchParams.set("f", format);
-    url.searchParams.set("b", `${source.replace(/\/+$/, "")}/${filename}`);
+    url.searchParams.set("b", demoAsset(source, view, format, banner));
     url.searchParams.set("c", String(form.get("domain")));
     for (const [parameter, name] of [["w", "width"], ["h", "height"]]) {
       const dimension = form.get(name);
@@ -91,16 +143,70 @@ export function AdDemo() {
   }
 
   return <div>
-    <PageHeading title="Ad Demo" description="Configure an ad format and generate a demo link." />
-    <Card>
+    <PageHeading title="Ad Demo" description="Chọn file HTML từ SFTP để tạo link demo.">
+      <Button className={pending > 0 ? "demo-pending" : ""} aria-expanded={reviewing}
+        onClick={() => setReviewing(!reviewing)}>
+        Banner chờ duyệt <span>{pending}</span>
+      </Button>
+    </PageHeading>
+    <div className="demo-layout">
+      <div className="grid min-w-0 content-start gap-4">
+        <SftpManager picker={{ selected: banner, reviewing, onDeleted: (source, name) => {
+          if (!usesDeletedFile(source, name, manual ?? banner?.source ?? "", view, format, banner)) return;
+          setPicked(undefined);
+          setManual("");
+          clearOutput();
+        }, onPick: file => {
+          setPicked(file);
+          setManual(undefined);
+          clearOutput();
+        } }} />
+        <Card>
+          <details open={!!requested}>
+            <summary className="cursor-pointer font-semibold">Banner đã đăng · {banners.length}</summary>
+        <section className="demo-published" aria-labelledby="demo-banner-title">
+          <header>
+            <h2 id="demo-banner-title">Banner đã đăng lên SFTP</h2>
+            <Button disabled={loading} onClick={() => { setLoading(true); setRevision(value => value + 1); }}>Làm mới</Button>
+          </header>
+          {loadError && <p role="status">{loadError}</p>}
+          {!loadError && !banners.length && <p role="status">{loading ? "Đang tải banner…" : "Chưa có banner đã đăng. Bạn có thể nhập Source bên dưới."}</p>}
+          {!!banners.length && <ul>
+            {banners.map(item => <li key={item.id}>
+              <button type="button" aria-pressed={item.id === published?.id} onClick={() => {
+                setPicked(undefined);
+                setSelected(item.id);
+                setManual(undefined);
+                setLoadError("");
+                clearOutput();
+              }}>
+                <span className="demo-radio" aria-hidden="true" />
+                <strong>{item.html}</strong>
+                <span className="demo-path" title={item.source}>{item.source}</span>
+                <time dateTime={item.publishedAt}>{new Date(item.publishedAt).toLocaleString("vi-VN")}</time>
+              </button>
+            </li>)}
+          </ul>}
+        </section>
+          </details>
+        </Card>
+      </div>
+      <div className="grid min-w-0 content-start gap-4">
+      <Card>
       <form className="grid gap-5" onSubmit={submit} onChange={clearOutput} onReset={() => {
-        setView("");
-        setTemplate("");
-        setFormat("");
+        setView("display");
+        setTemplate(templates.display[0][0]);
+        setFormat(adFormats.display[0][0]);
+        setPicked(undefined);
+        setManual("");
+        setLoadError("");
         clearOutput();
       }}>
-        <div className="grid grid-cols-2 gap-5 until800:grid-cols-1">
-          <div className="grid content-start gap-4">
+        <header className="flex items-center justify-between">
+          <strong>Cấu hình Ad Demo</strong>
+          <Button className={actionColors.reset} type="reset">Đặt lại</Button>
+        </header>
+          <div className="demo-fields">
             <label className={field}>Ad View
               <select name="view" className={control} value={view} required onChange={event => {
                 const nextView = event.target.value as AdView | "";
@@ -135,22 +241,24 @@ export function AdDemo() {
               <label className={field}>Slider Height (px)<input name="height" type="number" min="1" className={control} /></label>
             </div>}
           </div>
-          <TemplatePreview key={template} name={selectedTemplate?.[1]} image={selectedTemplate?.[2]} />
-        </div>
-        <label className={field}>{view === "video" ? "Video Tag Source" : "Source"}
-          <input key={view} name="source" className={control} placeholder="Đường dẫn thư mục nguồn" required />
+        <label className={field}><span className="flex flex-wrap justify-between gap-2">{view === "video" ? "Video Tag Source" : "Source"}
+          {banner && <strong className="demo-filename">{banner.html}</strong>}</span>
+          <input name="source" className={control} value={manual ?? banner?.source ?? ""}
+            onChange={event => { setPicked(undefined); setManual(event.target.value); }} placeholder="Đường dẫn thư mục nguồn" required />
         </label>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" className={actionColors.submit} type="submit">Tạo link demo</Button>
+          <Button className={actionColors.copy} disabled={!output} onClick={copyOutput}>Sao chép</Button>
+          {output && <a className={`${uiStyles.uiButton} ${actionColors.open}`} href={output} target="_blank" rel="noopener noreferrer">Mở tab mới</a>}
+        </div>
         <label className={field}>Output Source
           <textarea className={control} rows={3} value={output} readOnly />
         </label>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="primary" className={actionColors.submit} type="submit">Submit</Button>
-          <Button className={actionColors.reset} type="reset">Reset</Button>
-          <Button className={actionColors.copy} disabled={!output} onClick={copyOutput}>Copy</Button>
-          {output && <a className={`${uiStyles.uiButton} ${actionColors.open}`} href={output} target="_blank" rel="noopener noreferrer">Open in new tab</a>}
-        </div>
         <p role="status" className="m-0 min-h-5 text-[color:var(--ws-muted)]">{message}</p>
       </form>
-    </Card>
+      </Card>
+          <TemplatePreview key={template} name={selectedTemplate?.[1]} image={selectedTemplate?.[2]} />
+      </div>
+    </div>
   </div>;
 }

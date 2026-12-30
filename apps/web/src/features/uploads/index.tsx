@@ -1,4 +1,4 @@
-import { canUseWebCodecs, readVideoSettings } from "../../videoPreferences";
+import { encoderModes, canUseWebCodecs, readVideoSettings } from "../../videoPreferences";
 import { PageHeading } from "../../components/workspace/PageHeading";
 import { Button } from "../../components/ui/Button";
 import { Alert } from "../../components/ui/Alert";
@@ -9,7 +9,7 @@ import { diffLines } from "diff";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { uploadStyles } from "./uploadStyles";
-import { fileSizeError, otherLimitMiB, videoExtension, videoLimitMB } from "./fileSize";
+import { prepareDemoFile, fileSizeError, otherLimitMiB, videoExtension, videoLimitMB } from "./fileSize";
 import { imageExtension } from "./localAssetName";
 import uploadSuccessIcon from "./upload-success.png";
 import { bannerDownload, bannerFiles, bannerZip } from "./bannerDownload";
@@ -224,6 +224,17 @@ function FilePreviewDialog({ file, onClose }: { file: File | ProcessedSource | P
       embedded ? <ProcessedCode {...file} /> :
       source === undefined ? <p role="status">Đang đọc file…</p> : <pre><code>{source}</code></pre>}
   </dialog>;
+}
+
+export { fileSizeError };
+
+export function prepareAdDemoUpload(file: File, signal: AbortSignal, settings: ReturnType<typeof readVideoSettings>,
+  progress: (label: string) => void) {
+  return prepareDemoFile(file, settings, async format => {
+    progress("Đang nén video…");
+    const { compressVideo } = await import("./compressVideo");
+    return compressVideo(file, signal, settings, label => progress("Đang nén · " + label), format);
+  });
 }
 
 export function UploadWorkspace() {
@@ -592,8 +603,8 @@ export function UploadWorkspace() {
       </ul>}
     </section>
     {videos.length > 0 && <div className="my-4 space-y-2">
-      <p>{canUseWebCodecs() ? "Mediabunny" : "MediaRecorder"} · {videoSettings.resolution} · {videoSettings.fps} FPS · {videoSettings.auto ? "Auto bitrate" : videoSettings.videoKbps + " kbps"} · {videoSettings.always ? "Nén mọi video" : "Nén từ " + videoSettings.maxMB + " MB"}</p>
-      {!canUseWebCodecs() && <Alert variant="warning" title="Chế độ tương thích">
+      <p>{encoderModes[videoSettings.mode]} · {videoSettings.resolution} · {videoSettings.fps} FPS · {videoSettings.auto ? "Auto bitrate" : videoSettings.videoKbps + " kbps"} · {videoSettings.always ? "Nén mọi video" : "Nén từ " + videoSettings.maxMB + " MB"}</p>
+      {videoSettings.mode !== "quality" && !canUseWebCodecs() && <Alert variant="warning" title="Chế độ tương thích">
         Dùng HTTPS hoặc localhost trên trình duyệt hỗ trợ WebCodecs để xuất MP4 với FPS cố định.
       </Alert>}
     </div>}

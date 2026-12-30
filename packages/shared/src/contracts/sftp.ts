@@ -8,7 +8,7 @@ export const Directory = z.string().max(2048).refine(value =>
 export const SftpSourcePath = Directory.refine(path => /\.(js|html)$/i.test(path));
 export const sourceByteLimit = 1024 * 1024;
 export const sftpUploadLimit = 25 * 1024 * 1024;
-export const sftpActions = ["CREATE", "UPDATE", "DELETE", "TEST", "LIST", "READ_FILE", "UPDATE_FILE", "UPLOAD_FILE"] as const;
+export const sftpActions = ["CREATE", "UPDATE", "DELETE", "TEST", "LIST", "READ_FILE", "UPDATE_FILE", "UPLOAD_FILE", "DELETE_FILE"] as const;
 export const SftpActivityQuery = z.strictObject({
   cursor: z.string().uuid().optional(),
   userId: z.string().regex(/^user_[a-zA-Z0-9]{1,128}$/).optional(),
@@ -47,6 +47,7 @@ export type SftpServer = SftpSettings & {
   lastTestSuccess: boolean | null;
 };
 export type SftpListing = {
+  publicSource?: string;
   path: string;
   items: Array<{
     name: string;

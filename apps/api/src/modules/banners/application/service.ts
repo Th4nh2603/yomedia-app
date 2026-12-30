@@ -1,7 +1,8 @@
-import { bannerNames, Directory, sftpUploadLimit, type BannerList, type BannerReview, type BannerTarget, type SftpSettings } from "@yomedia-app/shared";
+import { bannerNames, Directory, sftpUploadLimit, type BannerList, type BannerReview, type BannerTarget, type DemoBanner, type SftpSettings } from "@yomedia-app/shared";
 
 export type Row = BannerReview & { clientId: string; cleanup: boolean; targetKey?: string };
 export interface Repository {
+  published(ownerId?: string, selected?: string): Promise<Row[]>;
   find(id: string): Promise<Row | undefined>;
   existing(owner: string, key: string): Promise<Row | undefined>;
   save(row: Row): Promise<void>;
@@ -12,6 +13,7 @@ export interface Repository {
   cleaned(id: string): Promise<void>;
 }
 interface Dependencies {
+  demoSource(server: string, directory: string): string | undefined;
   repo: Repository;
   storage: {
     write(id: string, buffers: Buffer[]): Promise<void>;
@@ -32,7 +34,7 @@ export function reviewView(row: Row): BannerReview {
   return view;
 }
 const now = () => new Date().toISOString();
-export function createBanners({ repo, storage, scan, uuid, lock, server, upload }: Dependencies) {
+export function createBanners({ repo, storage, scan, uuid, lock, server, upload, demoSource }: Dependencies) {
   async function exclusive<T>(key: string, run: (signal: AbortSignal) => Promise<T>) {
     const result = await lock("banner:" + key, run);
     if (result === undefined) throw new ReviewError(409, "BUSY");
@@ -58,6 +60,17 @@ export function createBanners({ repo, storage, scan, uuid, lock, server, upload 
     return reviewView(row);
   }
   return {
+    async published(ownerId?: string, selected?: string): Promise<DemoBanner[]> {
+      const rows = await repo.published(ownerId, selected);
+      return rows.flatMap(row => {
+        if (row.status !== "published" || !row.destination || (ownerId && row.ownerId !== ownerId)) return [];
+        const source = demoSource(row.destination.server, row.destination.directory);
+        const html = row.files.find(file => /\.html$/i.test(file.name))?.name;
+        if (!source || !html) return [];
+        const videos = row.files.filter(file => /\.(mp4|mov|webm)$/i.test(file.name)).map(file => file.name);
+        return [{ id: row.id, source, html, videos, publishedAt: row.updatedAt }];
+      });
+    },
     list: repo.list,
     pending: repo.pending,
     async cleanup() {

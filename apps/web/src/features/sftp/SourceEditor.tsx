@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { sourceByteLimit, type SftpSource } from "@yomedia-app/shared";
+import { useConfirmation } from "../../components/ui/useConfirmation";
 
 type Props = {
   path: string;
@@ -13,6 +14,7 @@ function editable(text: string) {
 }
 
 export function SourceEditor({ path, initial, requestSource, onClose }: Props) {
+  const { ask, confirmation } = useConfirmation();
   const dialog = useRef<HTMLDialogElement>(null);
   const [source, setSource] = useState(initial);
   const [draft, setDraft] = useState(() => editable(initial.content));
@@ -38,12 +40,15 @@ export function SourceEditor({ path, initial, requestSource, onClose }: Props) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  function close() {
-    if (!busy && (!dirty || window.confirm("Bỏ các thay đổi chưa lưu?"))) onClose(saved);
+  async function close() {
+    if (!busy && (!dirty || await ask({ title: "Bỏ thay đổi chưa lưu?", message: path,
+      danger: true, accept: "Bỏ thay đổi", cancel: "Tiếp tục sửa" }))) onClose(saved);
   }
   async function transfer(save: boolean) {
-    if (save && !window.confirm("Ghi đè file trên SFTP?\n" + path)) return;
-    if (!save && dirty && !window.confirm("Bỏ thay đổi và tải lại bản trên server?")) return;
+    if ((save || dirty) && !await ask({
+      title: save ? "Ghi đè file trên SFTP?" : "Bỏ thay đổi và tải lại file?",
+      message: path, danger: true, accept: save ? "Ghi đè" : "Bỏ thay đổi và tải lại"
+    })) return;
     setBusy(true);
     setError("");
     setMessage("");
@@ -62,6 +67,7 @@ export function SourceEditor({ path, initial, requestSource, onClose }: Props) {
   }
   return <dialog className="source-editor" ref={dialog} aria-labelledby="source-title"
     onCancel={event => { event.preventDefault(); close(); }}>
+    {confirmation}
     <div className="source-layout">
       <header>
         <div><h2 id="source-title" className="text-lg font-semibold">{path.split("/").pop()}</h2>

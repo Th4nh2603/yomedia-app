@@ -40,18 +40,20 @@ Read [Generated architecture v1](ARCHITECTURE.md) before adding features. Run `p
 
 ### Browser video compression
 
-Open Banner File over HTTPS or `http://localhost:5173` for Mediabunny and WebCodecs.
-Include the web origin in the API's comma-separated `WEB_ORIGIN` list.
-Settings → Video controls resolution, frame rate, bitrate, audio and output size for this browser.
-By default, MP4, MOV and WebM files below 4 MB pass through unchanged. Larger videos
-under 300 MB are converted to MP4 (H.264, 640×360, 25 fps, AAC stereo 44.1 kHz when audio is present).
-The default targets 900 kbps video and 80 kbps audio, prefers software encoding and requests
-a four-second keyframe interval. Matching constant frame rates retain the source timestamps.
-Browsers without native support for the selected AAC settings load the Mediabunny AAC encoder.
-Use Reset to defaults and Save settings to apply these values over existing browser preferences.
-The encoder makes up to three attempts to stay below the selected size limit.
-On insecure LAN HTTP or without WebCodecs the compatibility recorder can output MP4 or WebM
-with variable frame rate. Video processing runs locally and requires browser codec support.
+Settings → Video applies to Banner File and Ad Demo drops. Direct SFTP Manager uploads keep the original bytes.
+Auto tries FFmpeg.wasm two-pass encoding first, then Fast on failure. High Quality uses only FFmpeg.
+Fast uses Mediabunny with WebCodecs on HTTPS or localhost, or MediaRecorder when WebCodecs is unavailable.
+The local FFmpeg worker loads the single-threaded core and WASM from the frontend on demand.
+Serve the generated .wasm asset with application/wasm. First use requires access to the frontend assets.
+No video is sent to an encoder service. Upload and sync still require the API.
+
+The default threshold is 4 decimal MB. Smaller videos pass through unless conversion is forced.
+Input videos must be under 300 MB. Default output is 640×360 at 25 fps with 128 kbps stereo audio
+at 44.1 kHz when present. Automatic bitrate reserves space for audio and container overhead.
+A manual bitrate caps the target. The encoder retries oversized outputs up to three attempts.
+Banner File targets MP4 (H.264/AAC). Ad Demo retains the original filename and container.
+Existing browser settings retain their bitrate preferences. Use Reset to defaults and Save settings
+to enable the new bitrate defaults. Include the frontend origin in the API's WEB_ORIGIN for uploads.
 
 ### Banner review
 
@@ -59,11 +61,15 @@ After processing one HTML and one JS file, Banner File saves the output and up t
 
 Run `pnpm --filter ./apps/api db:generate` and `pnpm --filter ./apps/api db:migrate` before deploying the API. Use the existing PostgreSQL session connection for advisory locks and run ClamAV. Set `BANNER_STAGING_DIR` to a persistent private directory shared by all API instances, outside any web or SFTP root. The local default is `.banner-staging` relative to the API working directory. Reserve disk space and configure the proxy to handle multipart uploads and SFTP timeouts. Active users can have up to 30 open batches each. Files stay local until the scanner and server acknowledge the batch.
 
-The SFTP Manager badge counts pending and partial batches. Admins can inspect source text and videos, select the current directory and publish, or confirm rejection inline without entering a reason. Uploads publish HTML last. Partial transfers keep their destination and resume with the remaining files. A server interruption after a remote write can require a fresh overwrite confirmation. Rejection and full publication close the batch before deleting temporary files. The API retries failed deletions on startup and every minute. PostgreSQL retains metadata, actions and decisions. Files already on SFTP are never removed by cleanup.
+The Ad Demo badge counts pending and partial batches. Admins can inspect source text and videos, select the current directory and publish, or confirm rejection inline without entering a reason. Uploads publish HTML last. Partial transfers keep their destination and resume with the remaining files. A server interruption after a remote write can require a fresh overwrite confirmation. Rejection and full publication close the batch before deleting temporary files. The API retries failed deletions on startup and every minute. PostgreSQL retains metadata, actions and decisions. Files already on SFTP are never removed by cleanup.
 
 ### Admin SFTP manager
 
-Open **System Activity → Lịch sử duyệt** to inspect published and rejected batches. Expand a banner to see its files and review events. **System Activity → SFTP** shows connection, directory and file operations, filterable by action and the acting admin's Clerk ID. SFTP Manager retains open and partially published batches.
+After publication, **Mở trong Ad Demo** opens the exact banner from the Ad Demo review panel or review history. Only admins can open the Ad Demo page. It lists the latest 30 published batches across all owners. The Source field remains editable. The default connection maps its manager root to `https://media.yomedia.vn/`. For example, with a manager root of `/media`, the SFTP directory `/media/demo/example` maps to `https://media.yomedia.vn/demo/example`. Verify the public web mapping before deployment.
+
+Set `SFTP_PUBLIC_BASES` in the API environment to a JSON object mapping connection IDs to public HTTPS base URLs, such as `{"env":"https://media.yomedia.vn","<connection-id>":"https://cdn.example.com/banners"}`. This replaces the default mapping. Unmapped connections are omitted. Ad Demo uses the published HTML filename for display banners. Video tag formats still require a separately hosted `make-vast.xml`.
+
+Open **System Activity → Lịch sử duyệt** to inspect published and rejected batches. Expand a banner to see its files and review events. **System Activity → SFTP** shows connection, directory and file operations, filterable by action and the acting admin's Clerk ID. The Ad Demo review panel lists open and partially published batches.
 
 Use `/admin/sftp` to manage connections and browse remote directories. All endpoints under
 `/api/admin/sftp/connections` require an authenticated Clerk user with the database ADMIN role.

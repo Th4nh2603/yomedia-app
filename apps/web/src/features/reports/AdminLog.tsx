@@ -1,4 +1,5 @@
 import { useAuth } from "@clerk/react";
+import { Link } from "react-router";
 import { useEffect, useState } from "react";
 import { sftpActions, type BannerList, type BannerReview, type SftpActivityPage } from "@yomedia-app/shared";
 import { Alert } from "../../components/ui/Alert";
@@ -9,7 +10,7 @@ import { reportsStyles } from "./reportsStyles";
 
 const labels: Record<typeof sftpActions[number], string> = {
   CREATE: "Thêm kết nối", UPDATE: "Sửa kết nối", DELETE: "Xóa kết nối", TEST: "Kiểm tra kết nối",
-  LIST: "Mở thư mục", READ_FILE: "Xem mã", UPDATE_FILE: "Lưu mã", UPLOAD_FILE: "Tải file lên",
+  LIST: "Mở thư mục", READ_FILE: "Xem mã", UPDATE_FILE: "Lưu mã", UPLOAD_FILE: "Tải file lên", DELETE_FILE: "Xóa file",
 };
 const events: Record<string, string> = {
   uploaded: "Đã tải lên", published: "Đã đăng", rejected: "Từ chối", FILE_EXISTS: "Trùng tên",
@@ -31,7 +32,10 @@ const reviews: TableColumn<BannerReview>[] = [
   { key: "owner", header: "Người gửi", render: row => <span title={row.ownerId}>{row.ownerLabel || row.ownerId}</span> },
   { key: "admin", header: "Admin", render: row => row.admin ?? "—" },
   { key: "status", header: "Kết quả", render: row => result(row.status === "published", row.status === "published" ? "Đã đăng" : "Từ chối") },
-  { key: "detail", header: "Thư mục đích / Lý do", render: row => row.reason || (row.destination ? row.destination.label + " · " + row.destination.directory : "—") },
+  { key: "detail", header: "Thư mục đích / Lý do", render: row => <>
+    {row.reason || (row.destination ? row.destination.label + " · " + row.destination.directory : "—")}
+    {row.status === "published" && <Link className="block font-semibold underline" to={"/ad-demo?banner=" + row.id}>Mở trong Ad Demo</Link>}
+  </> },
 ];
 const operations: TableColumn<SftpActivityPage["rows"][number]>[] = [
   { key: "date", header: "Thời gian", render: row => date(row.createdAt) },

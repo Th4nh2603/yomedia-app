@@ -4,6 +4,16 @@ import { unzipSync, strFromU8 } from "fflate";
 import { bannerDownload, bannerZip, bannerFiles } from "../src/features/uploads/bannerDownload.ts";
 import { buildHtmlOutput, buildHtmlPreview } from "../src/features/uploads/buildHtmlPreview.ts";
 import { embedImages } from "../src/features/uploads/embedImages.ts";
+import { demoAsset } from "../src/features/ad-demo/source.ts";
+
+test("Ad Demo uses published filenames and preserves manual and VAST defaults", () => {
+  const folder = "https://media.example.test/demo/";
+  const banner = { html: "480x270 #1.html", videos: ["clip.webm"] };
+  assert.equal(demoAsset(folder, "display", "pc", banner), folder + "480x270%20%231.html");
+  assert.equal(demoAsset(folder, "mobile", "vertical-mb", banner), folder + "clip.webm");
+  assert.equal(demoAsset(folder, "video", "instream", banner), folder + "make-vast.xml");
+  assert.equal(demoAsset(folder, "display", "pc"), folder + "index.html");
+});
 
 const html = { name: "970x250.html", source: '<script src="970x250.js"></script>' };
 const js = { name: "970x250.js", source: "console.log(1)" };

@@ -29,6 +29,13 @@ export function registerBanners(app: Express, service: Banners, isAdmin: (id: st
     const [pending, closed] = await Promise.all([service.list(owner), service.list(owner, undefined, true)]);
     res.json({ rows: [...pending.rows, ...closed.rows], pending: pending.pending });
   });
+  router.get("/published", async (req, res) => {
+    const selected = req.query.banner;
+    if (selected !== undefined && (typeof selected !== "string" || !uuid.test(selected)))
+      throw new ReviewError(400, "INVALID");
+    const owner = res.locals.owner;
+    res.json(await service.published(await isAdmin(owner) ? undefined : owner, selected));
+  });
   router.use("/admin", async (_req, res, next) => {
     if (!await isAdmin(res.locals.owner)) throw new ReviewError(403, "FORBIDDEN");
     next();

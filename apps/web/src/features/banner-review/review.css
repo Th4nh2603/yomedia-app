@@ -6,7 +6,7 @@
   --blue: #85caff;
   --tint: color-mix(in srgb, var(--accent) 8%, transparent);
   container-type: inline-size;
-  margin: 16px 0;
+  margin: 0 0 16px;
   padding: clamp(14px, 2vw, 24px);
   font-size: 14px;
   line-height: 1.5;

@@ -25,3 +25,10 @@ export type BannerReview = {
   history: { at: string; admin: string; action: string; detail?: string }[];
 };
 export type BannerList = { rows: BannerReview[]; pending: number; next?: string };
+export type DemoBanner = {
+  id: string;
+  source: string;
+  html: string;
+  videos: string[];
+  publishedAt: string;
+};

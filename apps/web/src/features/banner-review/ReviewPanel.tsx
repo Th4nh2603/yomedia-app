@@ -1,9 +1,11 @@
 import { useAuth } from "@clerk/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { BannerList, BannerReview, SftpListing, SftpServer } from "@yomedia-app/shared";
 import { reviewRequest, ReviewFailure } from "./api";
 import { refreshReviews, statusLabel } from "./syncQueue";
 import { Icon } from "../../components/workspace/WorkspaceLayout";
+import { useConfirmation } from "../../components/ui/useConfirmation";
 import "./review.css";
 
 function size(bytes: number) {
@@ -39,6 +41,7 @@ function message(error: unknown) {
 }
 
 export function ReviewPanel({ folder, busy, onBusy, onRefresh }: Props) {
+  const { ask, confirmation } = useConfirmation();
   const { getToken } = useAuth();
   const [list, setList] = useState<BannerList>();
   const [selected, setSelected] = useState("");
@@ -46,7 +49,7 @@ export function ReviewPanel({ folder, busy, onBusy, onRefresh }: Props) {
   const row = list?.rows.find(item => item.id === selected);
   const latest = useRef(0);
   const [cursor, setCursor] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<ReactNode>("");
   const [offline, setOffline] = useState(false);
   const [preview, setPreview] = useState<{ name: string; text?: string; video?: string }>();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -94,15 +97,21 @@ export function ReviewPanel({ folder, busy, onBusy, onRefresh }: Props) {
   const destination = folder && folder.server.name + " · " + folder.server.rootDirectory.replace(/\/$/, "") + folder.data.path;
   async function decide(row: BannerReview, action: "publish" | "reject") {
     const publish = action === "publish";
-    if (publish && (!folder || !window.confirm("Đăng " + row.files[0].name + " vào " + destination + "?"))) return;
     setRejecting("");
     const overwrite: string[] = [];
-    if (publish && folder) {
+    if (publish) {
+      if (!folder) return;
       for (const file of row.files) {
         if (file.published || !folder.data.items.some(item => item.name === file.name)) continue;
-        if (!window.confirm("Ghi đè " + file.name + " tại " + destination + "?")) return;
         overwrite.push(file.name);
       }
+      if (!await ask({
+        title: overwrite.length ? "Đăng banner và ghi đè file?" : "Đăng banner lên SFTP?",
+        message: <>Đăng <b>{row.files[0].name}</b> vào thư mục<strong>{destination}</strong>
+          {overwrite.length > 0 && <strong>File sẽ bị ghi đè: {overwrite.join(", ")}</strong>}</>,
+        danger: overwrite.length > 0,
+        accept: overwrite.length ? "Ghi đè và đăng" : "Đăng banner"
+      })) return;
     }
     onBusy(true);
     setNotice(publish ? "Đang tải lên SFTP…" : "Đang từ chối…");
@@ -111,7 +120,9 @@ export function ReviewPanel({ folder, busy, onBusy, onRefresh }: Props) {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(publish ? { server: folder?.server.id, directory: folder?.data.path, overwrite } : {})
       });
-      setNotice(publish ? "Đã đăng banner lên SFTP." : "Đã từ chối và lưu lịch sử.");
+      setNotice(publish ? <>Đã đăng banner lên SFTP.{" "}
+        <Link className="font-semibold underline" to={"/ad-demo?banner=" + row.id}>Mở trong Ad Demo</Link>
+      </> : "Đã từ chối và lưu lịch sử.");
     } catch (error) {
       setNotice(error instanceof ReviewFailure && error.message === "FILE_EXISTS"
         ? "File " + error.file + " đã tồn tại. Kiểm tra danh sách mới trước khi thử lại." : message(error));
@@ -130,6 +141,7 @@ export function ReviewPanel({ folder, busy, onBusy, onRefresh }: Props) {
     setNotice("");
   }
   return <section className="reviews" aria-label="Duyệt banner">
+    {confirmation}
     <header>
       <h2>Banner chờ duyệt
         {list && <span className="review-count">{list.pending}</span>}
