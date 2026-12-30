@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ad Demo · SFTP | Nexora · Mockup</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0a111d;--panel:#101a29;--line:#253349;--text:#f1f4fc;--sub:#a4b4ce;--violet:#b9aaff;--green:#61dec0}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",Arial,sans-serif;display:grid;grid-template-columns:210px minmax(0,1fr);min-height:100vh}
+h1,h2,p{margin:0}h1{font-size:29px;letter-spacing:-1px}h2{font-size:17px;letter-spacing:-.25px}
+button,select,input,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:#172439;padding:9px 12px;min-width:0}
+button,select{cursor:pointer}button{font-weight:550;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+button:hover,select:hover{border-color:var(--violet)}:focus-visible{outline:2px solid #b3a1ff;outline-offset:2px}
+svg{width:18px;height:18px;flex:none;vertical-align:middle}small,.muted{color:var(--sub);font-size:13px}
+aside{border-right:1px solid var(--line);background:#0d1523;padding:20px 15px;display:flex;flex-direction:column;gap:7px}
+.brand,.nav,.row,.bar,.tools,.line{display:flex;align-items:center;gap:10px}.brand{font-size:22px;font-weight:700;letter-spacing:-.6px;margin:0 11px 26px}.brand svg{width:28px;height:28px}
+.nav{padding:13px 14px;gap:14px;color:var(--sub);border-radius:10px;font-weight:500}.active{color:#fff;background:#2a2350;box-shadow:inset 0 0 0 1px #504283}.active svg{color:#b198ff}
+aside small{margin:auto 13px 3px;padding-top:50px}main,section{min-width:0}.bar,.line{justify-content:space-between}.bar{padding:15px 30px;border-bottom:1px solid var(--line);color:var(--sub);height:66px;font-size:13px}.bar b{color:var(--text)}.avatar{background:#463978;border-radius:50%;display:grid;place-items:center;width:34px;height:34px;color:white;font-weight:600}
+.page{padding:25px 30px 30px;max-width:1860px;margin:auto}.title{margin-bottom:22px}.title p{margin-top:4px;color:var(--sub)}.count{border-radius:15px;background:#493580;color:#ebe4ff;padding:1px 8px}.grid{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(370px,1fr);gap:20px;align-items:start}
+section{border:1px solid var(--line);border-radius:15px;background:var(--panel);box-shadow:0 5px 18px #0001;overflow:hidden}
+.head{padding:18px 20px;border-bottom:1px solid var(--line);min-height:69px;gap:12px;flex-wrap:wrap}.head h2 svg{color:var(--violet);margin-right:7px}.connected{font-size:12px;color:var(--green);display:flex;gap:7px;align-items:center}.connected:before{content:"";background:currentColor;width:7px;height:7px;border-radius:50%;box-shadow:0 0 0 4px #55dbb513}
+.listing{padding:0 18px}.crumb{padding:14px 0;flex-wrap:wrap}.tools{flex-wrap:wrap;gap:5px}.plain{border:0;background:none;padding:4px;color:var(--violet)}.plain:hover{text-decoration:underline}.crumb .plain:last-child{color:#fff}.crumb button{font-size:13px}.crumb .tools span{color:#71819f}.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:0 10px;height:56px}th{color:var(--sub);height:40px;font-weight:550;background:#162236;font-size:12px}th:first-child{border-radius:6px 0 0 6px}th:last-child{border-radius:0 6px 6px 0}
+td:first-child .plain{padding:0;min-height:36px}td:not(:first-child){color:#b5c5de;font-variant-numeric:tabular-nums}td:last-child{font:12px Consolas,monospace}td:nth-child(2),th:nth-child(2){text-align:center}td:nth-child(3),th:nth-child(3){text-align:right}
+tr[aria-selected=true]{background:#292449;box-shadow:inset 3px 0 #a68aff}tr[aria-selected=true] td:first-child button{color:#eee9ff}tbody tr:hover{background:#1e2c44}.folder{color:#f9c36c}.document{color:#83cfff}.video{color:#68d6bc}.code{margin-left:10px;color:#adbfdb;font-size:12px}.check{color:var(--green);margin-left:9px;width:16px}
+.foot{padding:15px 2px;color:var(--sub);font-size:12px;flex-wrap:wrap}.foot svg{color:var(--violet);margin-right:5px}
+.form{padding:18px 20px;display:grid;gap:15px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:13px}.form label{font-size:13px;font-weight:550;min-width:0;display:grid;gap:6px}.form :is(input,select,textarea){width:100%;font-size:13px;font-weight:400}.form input,.form textarea{background:#0b1422;color:#d4e2f7}.form textarea{resize:vertical;line-height:1.5;min-height:72px;overflow-wrap:anywhere}
+.linked{font-size:12px;color:var(--green);font-weight:500}.linked svg{width:15px;margin-right:4px}
+.primary{background:#704fdb;border-color:#8162e8;color:white}.primary:hover{background:#7c5ce3}.actions button:first-child{flex:1}.actions{flex-wrap:wrap}.actions .plain{padding:9px}
+.preview{margin-top:18px}.preview .head{padding:13px 19px;min-height:0}.preview h2{font-size:15px}
+.canvas{padding:16px 22px;background:#0d1625}.paper{margin:auto;width:100%;border-radius:6px;background:#edf2fa;padding:9px 14px;max-width:635px}.mast{display:flex;align-items:center;gap:10px;color:#1c304a;font-size:10px;font-weight:800;letter-spacing:1px}.mast i{height:4px;width:11%;border-radius:3px;background:#c3cede}.mast i:first-of-type{margin-left:auto}
+.creative{display:block;width:100%;height:auto;margin:8px auto;max-height:130px}.story{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.story i{height:22px;background:linear-gradient(90deg,#c1ccdf 26%,transparent 26%),linear-gradient(#b7c4d7 0 22%,transparent 22% 42%,#cbd6e6 42% 58%,transparent 58% 76%,#cbd6e6 76%);border-radius:2px}
+.queue{margin-bottom:16px;padding:15px 20px}.queue div{padding:8px 0}.queue[hidden]{display:none}
+#status{font-size:13px;color:var(--green)}#status:empty{display:none}
+@media(max-width:1400px){body{grid-template-columns:175px minmax(0,1fr)}.page{padding:22px 18px}.grid{gap:14px}.nav{padding:11px 7px;font-size:13px;gap:9px}td,th{padding:0 7px}.listing{padding:0 12px}.form{padding:16px}.brand{margin-left:5px}}
+@media(max-width:1190px){body{grid-template-columns:66px minmax(0,1fr)}aside{padding-inline:9px}.brand,.nav{font-size:0;justify-content:center;gap:0;margin-inline:0}aside small{display:none}.grid{grid-template-columns:minmax(0,1.35fr) minmax(355px,1fr)}}
+@media(max-width:1010px){.grid{grid-template-columns:1fr}.page{max-width:820px}.bar{padding:12px 18px}}
+@media(max-width:620px){body{display:block}aside{display:none}.page{padding:16px 10px}.title{align-items:start;flex-wrap:wrap}.bar{height:54px}.bar .muted{display:none}.fields{grid-template-columns:1fr}.title p{font-size:13px}.head{padding:13px}.actions{gap:6px}.actions button{padding:9px}.form{padding:13px}.tools{gap:2px}}
+</style>
+<body>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="logo" x2="1" y2="1"><stop stop-color="#62d9ff"/><stop offset="1" stop-color="#8544fa"/></linearGradient>
+<symbol id="folder" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".15" d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+<symbol id="document" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5Zm9 0v6h5M8 13h8m-8 4h5"/></symbol>
+<symbol id="video" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3Z"/></symbol>
+<symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3M7 8l5-5 5 5M4 14v6h16v-6"/></symbol>
+<symbol id="refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-8 4-2 2a4 4 0 0 0 6 6l3-3M17 11l2-2a4 4 0 0 0-6-6l-3 3"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></symbol>
+<symbol id="server" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6h1M7 17h1"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><path d="M4 3v17h17M9 15v-4m5 4V6m5 9V9"/></symbol>
+<symbol id="settings" viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M5 10a7 7 0 1 1 14 0v4l2 3H3l2-3ZM10 20q2 3 4 0"/></symbol>
+</defs></svg>
+<aside><div class="brand"><svg viewBox="0 0 32 32"><path d="m6 25 10-19 10 19M11 18h10" fill="none" stroke="url(#logo)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>Nexora</div>
+<div class="nav"><i data-icon="upload"></i>Banner File</div><div class="nav"><i data-icon="document"></i>My Activity</div><div class="nav active"><i data-icon="video"></i>Ad Demo</div><div class="nav"><i data-icon="chart"></i>System Activity</div><div class="nav"><i data-icon="server"></i>SFTP Manager</div><div class="nav"><i data-icon="settings"></i>Settings</div><small>Mockup · Admin</small></aside>
+<main>
+<div class="bar"><div>Workspace　/　<b>Ad Demo</b></div><div class="row"><span class="avatar">TM</span><div><b>Thanh Minh</b><br><span class="muted">Admin</span></div></div></div>
+<div class="page">
+<div class="line title"><div><h1>Ad Demo</h1><p>Chọn file HTML từ SFTP để tạo link demo.</p></div><button id="toggle" aria-expanded="false" aria-controls="queue"><i data-icon="bell"></i>Banner chờ duyệt <span class="count">2</span></button></div>
+<section class="queue" id="queue" hidden><h2>Banner chờ duyệt</h2><div class="line"><b>480x270.html</b><small>3 file · Chờ duyệt</small></div><div class="line"><b>300x600.html</b><small>2 file · Chờ duyệt</small></div></section>
+<div class="grid">
+<div>
+<section>
+<div class="line head"><h2><i data-icon="server"></i>SFTP Manager</h2><span class="connected">YoMedia Default</span></div>
+<div class="listing">
+<div class="line crumb"><nav class="tools" id="crumb"></nav><button id="refresh"><i data-icon="refresh"></i>Làm mới</button></div>
+<div class="scroll"><table><thead><tr><th>Tên</th><th>Loại</th><th>Byte</th><th>Cập nhật</th><th>Quyền</th></tr></thead><tbody id="files"></tbody></table></div>
+<div class="line foot"><span id="total"></span><span><i data-icon="upload"></i>Thả file vào bảng · 25 MiB/file</span></div>
+<p id="feedback" aria-live="polite" class="muted"></p>
+</div></section>
+</div>
+<div>
+<section>
+<div class="line head"><h2><i data-icon="settings"></i>Cấu hình Ad Demo</h2><button class="plain" id="reset">Đặt lại</button></div>
+<div class="form">
+<div class="fields"><label>Ad View<select id="view"><option value="display">Display</option><option value="mobile">Mobile</option><option value="video">Video</option></select></label>
+<label>Template<select id="template"></select></label>
+<label>Ad Format<select id="format"></select></label><label>Domain<select id="domain"><option value="demo">Demo</option><option value="media">Media</option></select></label></div>
+<label><span class="line">Source<span class="linked" id="linked"></span></span><input id="source" placeholder="Đường dẫn thư mục nguồn"></label>
+<div class="row actions"><button id="generate" class="primary"><i data-icon="link"></i>Tạo link demo</button><button id="copy">Sao chép</button></div>
+<label>Output Source<textarea readonly id="output" rows="3" placeholder="Link demo sẽ xuất hiện tại đây"></textarea></label><p id="status" role="status"></p>
+</div>
+</section>
+<section class="preview"><div class="line head"><h2>Template Preview</h2><small id="templateName">Default</small></div>
+<div class="canvas"><div class="paper"><div class="mast">DAILY NEWS<i></i><i></i><i></i><i></i></div>
+<svg class="creative" viewBox="0 0 970 250" role="img" aria-label="Minh họa vị trí banner trên trang mẫu">
+<defs><linearGradient id="bg"><stop stop-color="#111b42"/><stop offset=".65" stop-color="#274394"/><stop offset="1" stop-color="#88d8ea"/></linearGradient><linearGradient id="wave" x2="0.3" y2=".9"><stop stop-color="#b8ffed"/><stop offset="1" stop-color="#4363ed"/></linearGradient></defs>
+<path fill="url(#bg)" d="M0 0h970v250H0z"/><circle cx="746" cy="85" r="59" fill="#fff4cf"/>
+<path fill="#677fe1" d="M365 250 617 58l101 100L881 15l90 88v147z"/><path fill="#263d91" d="M388 250 615 121l132 71 142-90 82 17v131Z"/>
+<path fill="url(#wave)" d="M330 250C540 180 591 263 763 143Q925 30 971 44v206Z"/><path fill="#102c65" d="M535 250Q675 253 815 173T970 122v128Z"/>
+<g font-family="Segoe UI,Arial" fill="white"><text x="48" y="66" font-size="21" letter-spacing="6">ROMANO</text><text x="46" y="138" font-size="56" font-weight="700">Beyond limits</text><text id="dimensions" x="49" y="199" font-size="24" fill="#c2e5ff">970 × 250</text></g></svg>
+<div class="story"><i></i><i></i><i></i></div></div></div></section>
+</div></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const icon=id=>'<svg class="'+id+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#'+id+'"/></svg>';
+document.querySelectorAll('[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.icon));
+const base=['/media','demo','2026','12','romano'];
+let path=[...base], selected='970x250.html';
+const files=['970x250.html','970x250.js','tvc.mp4'];
+const formatOptions={display:[['masthead-pc','Masthead (Billboard)'],['medium-rectangle-pc','IAB Medium Rectangle'],['half-page-pc','IAB Half Page']],mobile:[['vertical-mb','Interscroller (Vertical)'],['mobile-mb','Mobile Banner']],video:[['instream','Instream (Preroll)'],['outstream','Outstream (Inread)']]};
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+function clear(){ $('output').value='';$('status').textContent=''; }
+function choices(){
+ const v=$('view').value;
+ $('template').innerHTML=(v==='video'?[['idvd','Default'],['tiintvc','Tiin-tvc']]:[['id','Default'],['eva','Eva'],['dt','Dân Trí']]).map(([k,n])=>'<option value="'+k+(v==='display'?'pc':v==='mobile'?'mb':'')+'">'+n+'</option>').join('');
+ $('format').innerHTML=formatOptions[v].map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('');clear();preview();
+}
+function preview(){
+ $('templateName').textContent=$('template').selectedOptions[0].text;
+ $('dimensions').textContent=selected?selected.split('.')[0].replace('x',' × '):'Chọn banner';
+ document.querySelector('.paper').style.maxWidth=$('view').value==='mobile'?'210px':'635px';
+ document.querySelector('.mast').firstChild.nodeValue=$('templateName').textContent==='Default'?'DAILY NEWS':$('templateName').textContent.toUpperCase();
+}
+function render(){
+ $('crumb').innerHTML=path.map((n,i)=>'<button class="plain" data-up="'+i+'">'+n+'</button>').join('<span>›</span>');
+ const dirs=path.length<5?[base[path.length]]:path.length===5?['300x250','384x683','480x270','Backup']:[];
+ const assets=path.length<5?[]:path.length===5?files:[(path[5]==='Backup'?'970x250':path[5])+'.html',(path[5]==='Backup'?'970x250':path[5])+'.js','tvc.mp4'];
+ $('files').innerHTML=[...dirs,...assets].map((n,i)=>{
+ const dir=dirs.includes(n),html=n.endsWith('.html'),type=dir?'folder':n.endsWith('.mp4')?'video':'document';
+ const label=dir||html?'<button class="plain" data-'+(dir?'dir':'pick')+'="'+n+'">'+n+'</button>':n;
+ return '<tr aria-selected="'+(n===selected)+'"><td>'+label+(n===selected?icon('check'):'')+(!dir&&type!=='video'?'<button class="plain code" data-code="'+n+'">Xem mã</button>':'')+'</td><td title="'+(dir?'Thư mục':'Tệp')+'">'+icon(type)+'</td><td>'+(dir?'—':html?'4.706':type==='video'?'2.064.282':'1.180.032')+'</td><td>29/12/2026 '+(15-Math.floor(i/3))+':'+(42-i*3)+'</td><td>'+(dir?'rwxr-xr-x':'rw-r--r--')+'</td></tr>';
+ }).join('');
+ $('total').textContent=dirs.length+' thư mục · '+assets.length+' file';
+ $('linked').innerHTML=selected?icon('link')+selected:'';
+ preview();
+}
+function load(){clear();$('feedback').textContent='';$('source').value='https://media.yomedia.vn/'+path.slice(1).join('/');render()}
+$('crumb').onclick=e=>{if(e.target.dataset.up!==undefined){path=path.slice(0,Number(e.target.dataset.up)+1);selected='';load()}};
+$('files').onclick=e=>{const a=e.target.dataset;if(a.dir){path.push(a.dir);selected='';load()}if(a.pick){selected=a.pick;load()}if(a.code)$('feedback').textContent='Bản mẫu · Xem mã '+a.code+' trong trình sửa SFTP.'};
+$('refresh').onclick=()=>{render();$('feedback').textContent='Đã làm mới danh sách mẫu.'};
+$('view').onchange=choices;
+for(const id of ['template','format','domain'])$(id).onchange=()=>{clear();preview()};
+$('source').oninput=()=>{selected='';clear();render()};
+$('reset').onclick=()=>{path=[...base];selected='970x250.html';$('view').value='display';$('domain').value='demo';choices();load()};
+$('generate').onclick=()=>{
+ const file=$('view').value==='video'?'make-vast.xml':$('format').value==='vertical-mb'?'tvc.mp4':selected||'index.html';
+ if(!$('source').value.trim()){$('status').textContent='Hãy chọn file HTML hoặc nhập Source.';return}
+ const params=new URLSearchParams({f:$('format').value,b:$('source').value.replace(/\/+$/,'')+'/'+file,c:$('domain').value});
+ $('output').value='https://demo.yomedia.vn/yomedia2027/yomedia/site/'+$('template').value+'/index.html?'+params;
+ $('status').textContent='Đã tạo link demo mẫu.';
+};
+$('copy').onclick=async()=>{if(!$('output').value)$('generate').click();if(!$('output').value)return;try{await navigator.clipboard.writeText($('output').value);$('status').textContent='Đã sao chép link mẫu.'}catch{$('output').select();$('status').textContent='Nhấn Ctrl+C để sao chép.'}};
+$('toggle').onclick=()=>{$('queue').hidden=!$('queue').hidden;$('toggle').setAttribute('aria-expanded',!$('queue').hidden)};
+document.ondragover=e=>e.preventDefault();document.ondrop=e=>{e.preventDefault();$('feedback').textContent='Bản mẫu · Không có file nào được tải lên.'};
+choices();load();$('generate').click();$('status').textContent='';
+</script></body></html>
