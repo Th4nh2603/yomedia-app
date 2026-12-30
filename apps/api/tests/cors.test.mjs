@@ -16,6 +16,24 @@ test("partial internal HTTPS configuration never falls back to HTTP", () => {
   assert.throws(() => createApiServer(app, { ...tls, API_ALLOWED_IPV4: "0.0.0.0/0" }), /CIDR/);
 });
 
+test("LAN HTTP requires explicit restricted test settings and checks the socket address", async t => {
+  const app = (_, res) => res.end("ok");
+  const env = { API_LAN_HTTP: "true", API_ALLOWED_IPV4: "127.0.0.0/8" };
+  for (const override of [{ API_ALLOWED_IPV4: "" }, { API_TLS_KEY: "key" }, { NODE_ENV: "production" }]) {
+    assert.throws(() => createApiServer(app, { ...env, ...override }), /API_LAN_HTTP/);
+  }
+  for (const [cidr, status] of [["127.0.0.0/8", 200], ["10.0.0.0/8", 403]]) {
+    const { server } = createApiServer(app, { ...env, API_ALLOWED_IPV4: cidr });
+    t.after(() => server.close());
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const res = await fetch("http://127.0.0.1:" + server.address().port, {
+      headers: { "X-Forwarded-For": "10.0.0.1" }
+    });
+    assert.equal(res.status, status);
+  }
+});
+
 test("session preflight allows only configured web origins", async t => {
   process.env.DATABASE_URL = "postgresql://localhost/test";
   process.env.WEB_ORIGIN = "http://localhost:5173, https://web.example.test/";
