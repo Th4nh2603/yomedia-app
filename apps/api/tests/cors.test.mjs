@@ -3,6 +3,18 @@ import { once } from "node:events";
 import { test } from "node:test";
 import { buildApp } from "../dist/app.js";
 import { readConfig } from "../dist/config/env.js";
+import { createApiServer } from "../dist/config/api-server.js";
+
+test("partial internal HTTPS configuration never falls back to HTTP", () => {
+  const app = () => {};
+  assert.equal(createApiServer(app, {}).protocol, "http");
+  for (const env of [{ API_TLS_CERT: "cert" }, { API_TLS_KEY: "key" }, { API_ALLOWED_IPV4: "10.0.0.0/8" }]) {
+    assert.throws(() => createApiServer(app, env), /API_TLS_CERT/);
+  }
+  const tls = { API_TLS_CERT: "missing.crt", API_TLS_KEY: "missing.key" };
+  assert.throws(() => createApiServer(app, tls), /ENOENT/);
+  assert.throws(() => createApiServer(app, { ...tls, API_ALLOWED_IPV4: "0.0.0.0/0" }), /CIDR/);
+});
 
 test("session preflight allows only configured web origins", async t => {
   process.env.DATABASE_URL = "postgresql://localhost/test";
